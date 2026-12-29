@@ -1,0 +1,3 @@
+# Folder names to skip when listing videos (one per line). Folders starting with _ are always skipped.
+Reference Videos
+Assets

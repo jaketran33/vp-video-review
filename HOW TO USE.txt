@@ -1,0 +1,42 @@
+VP VIDEO REVIEW by Viral Profits
+Leave timestamped notes on your video edits. Runs on your own computer, works offline, uploads nothing.
+
+START IT
+  Windows: double-click "Open Video Review (Windows).bat"
+           If Windows warns you, click More info, then Run anyway.
+  Mac:     double-click "Open Video Review (Mac).command"
+           The first time, macOS may block it. Open System Settings > Privacy & Security, scroll down and click
+           Open Anyway, then open it again.
+  Your browser opens the player. Keep the small window open while you review. Close it to stop.
+  You need Python 3. The app tells you how to get it if it's missing.
+
+PICK YOUR FOLDERS
+  It shows the videos in your Downloads folder. To add more, open roots.txt, put each folder on its own line, and
+  start the app again. It lists videos directly inside a folder and one level down, plus any folder named "Old Drafts".
+  Want every video in every subfolder? Make a file called scan_mode.txt next to review.py with the word: all
+
+REVIEW A VIDEO
+  1. Click a video on the left. A dot marks ones you haven't opened.
+  2. Press C at any moment and type what you want changed. Enter saves the note at that exact time.
+  3. I then O marks an in and out point, so a note can cover a range.
+  4. Press D to draw a red box or arrow on the picture, then type the note.
+  5. Keys 1 to 9 post a whole note in one press. Click Edit next to them to change what they say, add more, or
+     change the order.
+  6. Notes save by themselves into the "reviews" folder. Press Copy to paste them to your editor or an AI assistant.
+
+VOICE NOTES
+  Press R and talk while you watch. Press R again to stop. To have them typed out for you, double-click
+  "Set Up Voice Notes" for your computer once (about a 500 MB download). The typing out happens on your computer.
+
+KEYS
+  Space play/pause | Left/Right 1 frame | Shift+Left/Right 1 sec | J/L 5 sec back/forward
+  [ and ] jump between notes | , and . jump between changes | G go to a time | F fullscreen | Esc cancel a note
+  R voice notes | D draw a box or arrow | 1 to 9 quick notes | M mute | Up/Down volume
+  S save a picture of this frame with the time on it | Shift+S without the time
+
+GOOD TO KNOW
+  ProRes files won't play in most browsers. MP4 will.
+  Updating? Keep your reviews folder, roots.txt and exclude.txt, and replace everything else.
+  Change marks: put a "<video name>.changes.json" next to a video, like
+    {"changes": [{"t": 12.5, "label": "Tightened the intro"}]}
+  and orange marks show on the timeline.

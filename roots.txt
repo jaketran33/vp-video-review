@@ -1,0 +1,4 @@
+# Folders whose videos show up in VP Video Review, one per line (this app folder is always scanned).
+# DOWNLOADS means your Downloads folder. Want videos from somewhere else? Add that folder on its own line, then restart the app.
+# Example lines:  C:\Users\you\Documents\My Edits    or    /Users/you/Documents/My Edits
+DOWNLOADS
