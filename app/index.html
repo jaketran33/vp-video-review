@@ -1,0 +1,1733 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VP Video Review</title>
+<link rel="icon" href="/vp-icon.png">
+<style>
+:root{
+  --bg:#0b0b0c; --panel:#141416; --panel2:#1b1b1e; --line:#2a2a2e; --text:#ececec; --dim:#8d8d93;
+  --accent:#7b6cff; --accent2:#a399ff; --ok:#5fb37a; --danger:#d0614f; --range:rgba(123,108,255,.30);
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+button:hover{border-color:#444}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button.primary:hover{background:var(--accent2)}
+select,input,textarea{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+textarea{resize:none;width:100%}
+.app{display:grid;grid-template-columns:260px 1fr 360px;height:100vh}
+.app.notes-off{grid-template-columns:260px 1fr}
+.app.vids-off{grid-template-columns:1fr 360px}
+.app.vids-off.notes-off{grid-template-columns:1fr}
+.app.vids-off aside{display:none}
+.app.vids-off.vids-drawer aside{display:flex;position:fixed;top:0;left:0;bottom:0;width:min(300px,88vw);z-index:30;
+  box-shadow:14px 0 34px rgba(0,0,0,.55);animation:drawerInL .18s ease-out}
+@keyframes drawerInL{from{transform:translateX(-24px);opacity:.4}to{transform:none;opacity:1}}
+#vidsOpen{position:absolute;top:12px;left:12px;z-index:7;display:none;align-items:center;gap:7px;
+  background:rgba(28,28,32,.82);border-color:rgba(255,255,255,.16);backdrop-filter:blur(6px)}
+.app.vids-off:not(.vids-drawer) #vidsOpen{display:inline-flex}
+main:fullscreen #vidsOpen{display:none !important}
+#vidsHide{padding:2px 8px;font-size:15px;line-height:1.2;margin-left:6px}
+.brand .by{display:block;font-size:10px;letter-spacing:.12em;color:var(--dim);margin-top:3px}
+.brand .by i{font-style:normal;text-transform:none;letter-spacing:.04em}
+.app.notes-off .notes{display:none}
+.app.notes-off.notes-drawer .notes{display:flex;position:fixed;top:0;right:0;bottom:0;width:min(360px,92vw);z-index:30;
+  box-shadow:-14px 0 34px rgba(0,0,0,.55);animation:drawerIn .18s ease-out}
+@keyframes drawerIn{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}
+#notesOpen{position:absolute;top:12px;right:12px;z-index:7;display:none;align-items:center;gap:7px;
+  background:rgba(28,28,32,.82);border-color:rgba(255,255,255,.16);backdrop-filter:blur(6px)}
+.app.notes-off:not(.notes-drawer) #notesOpen{display:inline-flex}
+main:fullscreen #notesOpen{display:none !important}
+#notesOpen .badge{font-size:10.5px}
+#notesHide{padding:2px 8px;font-size:15px;line-height:1.2;margin-left:6px}
+aside,.notes{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.notes{border-right:0;border-left:1px solid var(--line)}
+.head{padding:14px 14px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.brand{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--accent)}
+.grow{flex:1}
+#searchwrap{position:relative;margin:10px 14px}
+#search{width:100%;padding-right:30px}
+#searchX{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:20px;height:20px;padding:0;border:0;border-radius:50%;background:#3a3a42;color:#ddd;font-size:11px;line-height:20px;text-align:center;display:none;cursor:pointer}
+#searchX:hover{background:#55555f;color:#fff}
+#searchwrap.has #searchX{display:block}
+#vids{overflow:auto;flex:1;padding:0 6px 10px}
+.vid{padding:9px 10px;border-radius:7px;cursor:pointer;margin:2px 0}
+.vid:hover{background:var(--panel2)}
+.vid.on{background:#221f40;outline:1px solid #3e3775}
+.vid .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+/* themed scrollbars */
+#vids,#list{scrollbar-width:thin;scrollbar-color:#5a5a62 transparent}
+#vids::-webkit-scrollbar,#list::-webkit-scrollbar{width:9px}
+#vids::-webkit-scrollbar-track,#list::-webkit-scrollbar-track{background:transparent}
+#vids::-webkit-scrollbar-thumb,#list::-webkit-scrollbar-thumb{background:#4a4a52;border-radius:9px;border:2px solid var(--panel)}
+#vids::-webkit-scrollbar-thumb:hover,#list::-webkit-scrollbar-thumb:hover{background:#8a8a94}
+#copy{transition:background .2s,border-color .2s,color .2s;display:inline-flex;align-items:center;gap:5px;min-width:58px;justify-content:center}
+#copy svg{width:12px;height:12px}
+#copy svg path{stroke-dasharray:14;stroke-dashoffset:14;animation:tick .35s .05s ease-out forwards}
+#copy.copied,#mCopy.copied{background:var(--accent);border-color:var(--accent);color:#fff;animation:copypop .45s cubic-bezier(.2,.9,.3,1.4)}
+#copy.copyfail,#mCopy.copyfail{background:#5a2620;border-color:#c2493a;color:#ffb4a8;animation:tcshake .4s ease-out}
+@keyframes copypop{0%{transform:scale(.9);box-shadow:0 0 0 0 rgba(123,108,255,.6)}55%{transform:scale(1.08)}100%{transform:scale(1);box-shadow:0 0 0 10px rgba(123,108,255,0)}}
+.ntip{position:fixed;z-index:40;max-width:420px;background:#1c1c20;border:1px solid #3a3a42;border-radius:8px;padding:7px 10px;
+  font-size:13px;line-height:1.35;word-break:break-all;box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:none;
+  opacity:0;transform:translateX(-4px);transition:opacity .12s,transform .12s}
+.ntip.on{opacity:1;transform:none}
+.ntip small{display:block;color:var(--dim);font-size:11.5px;margin-top:2px}
+.vid .m{color:var(--dim);font-size:12px;display:flex;gap:8px;align-items:center;white-space:nowrap;min-width:0}
+.vid .m > *{flex-shrink:0}
+.vid .m > .when{flex-shrink:1}
+.vid .m .badge{line-height:17px}
+.vid.picked{background:#221f40;outline:1px solid #7b6cff}
+#vids{user-select:none}
+#multibar{display:none;gap:6px;margin:10px 14px;align-items:center}
+#multibar.on{display:flex}
+#multibar button{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;padding:7px 6px;font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+#multibar #mTrash{color:#ff8a7a}
+#multibar #mTrash:hover{border-color:#c2493a}
+#multibar #mClear{flex:0 0 auto;padding:7px 9px;color:var(--dim)}
+#mCopy svg{width:12px;height:12px}
+.vid.old{opacity:.55}.vid.old:hover,.vid.old.on{opacity:1}
+.vid .m .rd{width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;flex:0 0 auto;align-self:center}
+.vid .m .rd::after{content:'';width:7px;height:7px;border-radius:50%;box-sizing:border-box}
+.vid .m .rd.unread::after{background:var(--dim)}
+.vid .m .rd.read::after{border:1.5px solid #5c5c66;opacity:0;transition:opacity .15s}
+.vid:hover .m .rd.read::after{opacity:1}
+.vid .m .rd:hover{background:rgba(255,255,255,.08)}
+.vid .m .when{white-space:nowrap;opacity:.85;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.vid .m .dur{font-variant-numeric:tabular-nums}
+.vid .m .dur:empty{display:none}
+.vid .m .proj{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.oldtag{font:10px var(--mono);border:1px solid #555;border-radius:4px;padding:0 4px;color:#aaa;flex:none}
+.vsep{color:var(--dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:12px 10px 4px;cursor:pointer;user-select:none}
+.rootst{border-top:1px solid var(--line);padding:8px 12px 10px;font-size:11.5px;color:var(--dim);max-height:30vh;overflow:auto}
+.rootst .r{display:flex;gap:6px;align-items:baseline;margin:2px 0}
+.rootst .r .p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.rootst .bad{color:#e07b6a}.rootst .e{color:#e07b6a;margin:0 0 4px 14px;font-size:11px}
+.badge{background:var(--accent);color:#fff;border-radius:9px;padding:0 6px;font-size:11px;font-weight:700}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+main:fullscreen{background:#000;width:100vw;height:100vh;position:relative}
+main:fullscreen .ctrl,main:fullscreen .compose{background:#111113}
+#notesBtn{display:none}
+main:fullscreen #notesBtn{display:inline-flex}
+/* fullscreen, notes hidden: YouTube-style overlay controls that auto-hide */
+main.fs-min .compose{display:none}
+main.fs-min .ctrl{position:absolute;left:0;right:0;bottom:0;z-index:5;border-top:0;padding:56px 22px 14px;
+  background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.55) 45%,rgba(0,0,0,.85));transition:opacity .3s ease}
+main.fs-min .ctrl button,main.fs-min .ctrl select{background:rgba(28,28,32,.72);border-color:rgba(255,255,255,.14);backdrop-filter:blur(6px)}
+main.fs-min.idle .ctrl{opacity:0;pointer-events:none}
+main.fs-min.idle,main.fs-min.idle video{cursor:none}
+.recdot{position:absolute;top:18px;right:20px;z-index:6;display:none;align-items:center;gap:7px;font:12px var(--mono);color:#ffb4a8;
+  background:rgba(0,0,0,.55);padding:5px 10px;border-radius:999px}
+main.fs-min.recording .recdot{display:inline-flex}
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;position:relative}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.empty{color:var(--dim);text-align:center;padding:40px}
+.err{position:absolute;bottom:12px;left:12px;right:12px;background:#2a1512;border:1px solid #5a2a22;color:#f0b3a8;padding:8px 10px;border-radius:6px;display:none}
+.ctrl{padding:10px 16px 6px;background:var(--panel);border-top:1px solid var(--line)}
+.ctrl{container-type:inline-size}
+@container (max-width:1120px){ .volgrp .volpop{position:absolute;bottom:100%;left:-6px;padding:10px 10px 8px;background:#1c1c20;border:1px solid var(--line);border-radius:8px;display:none;z-index:8} .volgrp:hover .volpop,.volgrp:focus-within .volpop{display:flex} }
+@container (max-width:1000px){ #res{display:none} #tc small{display:none} }
+@container (max-width:820px){ .ctrl .row{gap:4px} #goTc{width:56px} #goTc:focus{width:120px} .ratebtn{display:none} #play{width:54px !important} #volBtn{width:28px} label.status{font-size:0} label.status select{font-size:12px} .shotb{padding:4px 5px} }
+.bar{position:relative;height:26px;cursor:pointer;user-select:none}
+.track{position:absolute;left:0;right:0;top:11px;height:4px;background:#2c2c30;border-radius:2px}
+.buf{position:absolute;left:0;top:11px;height:4px;background:#3c3c42;border-radius:2px}
+.prog{position:absolute;left:0;top:11px;height:4px;background:var(--accent);border-radius:2px}
+.head-dot{position:absolute;top:6px;width:2px;height:14px;background:#fff;transform:translateX(-1px)}
+.mk{position:absolute;top:2px;width:3px;height:8px;background:var(--accent2);border-radius:1px;transform:translateX(-1px)}
+.mk.done{background:var(--ok);opacity:.6}
+.mk{cursor:pointer;z-index:2;transition:height .1s,top .1s}
+.mk::before{content:'';position:absolute;left:-5px;right:-5px;top:-3px;bottom:-5px}
+.mk:hover,.mk.hot{top:0;height:11px;background:#fff;opacity:1}
+.cg{position:absolute;top:17px;height:6px;min-width:4px;background:#f5b14a;opacity:.85;border-radius:2px;cursor:pointer;z-index:2;transform:translateX(-1px)}
+.cg::before{content:'';position:absolute;left:-4px;right:-4px;top:-4px;bottom:-4px}
+.cg:hover,.cg.hot{background:#ffd88a;opacity:1;top:15px;height:9px}
+.cg.seen{background:#7a7a82;opacity:.7}
+.cg.seen:hover{background:#b8b8c0;opacity:1}
+.oldsrv{margin:8px 14px;padding:8px 10px;border:1px solid #6b5a2a;background:#2a2414;color:#f5d48a;border-radius:7px;font-size:12px}
+.mtip .cw{display:block;font:11.5px var(--mono);color:#f5b14a;margin-bottom:3px}
+.rg{position:absolute;top:9px;height:8px;background:var(--range);border-left:2px solid var(--accent);border-right:2px solid var(--accent);pointer-events:none}
+.mtip{position:fixed;z-index:60;max-width:340px;background:#1c1c20;border:1px solid #3a3a42;border-radius:8px;padding:7px 10px;
+  font-size:13px;line-height:1.35;white-space:pre-wrap;word-wrap:break-word;box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:none;
+  opacity:0;transform:translate(-50%,4px);transition:opacity .1s,transform .1s}
+.mtip.on{opacity:1;transform:translate(-50%,0)}
+.mtip .w{display:block;font:11.5px var(--mono);color:var(--accent);margin-bottom:3px}
+.mtip .w i{font-style:normal;color:var(--ok);margin-left:6px}
+.mtip .h{display:block;color:var(--dim);font-size:11px;margin-top:4px}
+.c.focus{border-color:var(--accent2);animation:cfocus 3s ease-out forwards}
+@keyframes cfocus{0%{box-shadow:0 0 0 3px rgba(123,108,255,.55);background:#322c66}60%{box-shadow:0 0 0 2px rgba(123,108,255,.35);background:#29254f}100%{box-shadow:0 0 0 0 rgba(123,108,255,0)}}
+.sel{position:absolute;top:8px;height:10px;background:rgba(255,255,255,.18);border-left:2px solid #fff;border-right:2px solid #fff;display:none}
+.hover-tc{position:absolute;top:-18px;font:11px var(--mono);background:#000;padding:1px 4px;border-radius:3px;transform:translateX(-50%);display:none;pointer-events:none}
+.row{display:flex;align-items:center;gap:8px;margin-top:6px}
+.tc{font:15px var(--mono);letter-spacing:.03em}
+.tcwrap{position:relative;display:inline-flex}
+.tc{cursor:pointer;border-radius:4px;padding:1px 3px;transition:background .2s}
+.tc.copied{animation:tcflash .7s ease-out}
+@keyframes tcflash{0%{background:rgba(123,108,255,.55);box-shadow:0 0 0 0 rgba(123,108,255,.6)}100%{background:transparent;box-shadow:0 0 0 10px rgba(123,108,255,0)}}
+.copybub{position:absolute;left:50%;bottom:100%;transform:translate(-50%,4px) scale(.9);opacity:0;pointer-events:none;
+  background:var(--accent);color:#fff;font:600 11.5px -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.02em;
+  padding:4px 9px 4px 7px;border-radius:999px;white-space:nowrap;display:flex;align-items:center;gap:5px;box-shadow:0 4px 14px rgba(123,108,255,.45)}
+.copybub.warn{background:#c2493a;box-shadow:0 4px 14px rgba(194,73,58,.45)}
+.tc.warned{animation:tcshake .4s ease-out}
+@keyframes tcshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.copybub svg{width:12px;height:12px}
+.copybub path{stroke-dasharray:14;stroke-dashoffset:14}
+.copybub.on{animation:bubin 1.5s cubic-bezier(.2,.9,.3,1.2) forwards}
+.copybub.on path{animation:tick .35s .12s ease-out forwards}
+@keyframes bubin{0%{opacity:0;transform:translate(-50%,6px) scale(.85)}14%{opacity:1;transform:translate(-50%,-8px) scale(1)}78%{opacity:1;transform:translate(-50%,-8px) scale(1)}100%{opacity:0;transform:translate(-50%,-14px) scale(.96)}}
+@keyframes tick{to{stroke-dashoffset:0}}
+.tc:hover{background:#222226}
+.tc small{color:var(--dim)}
+.compose{padding:10px 16px 14px;background:var(--panel);border-top:1px solid var(--line)}
+.compose .lbl{font:12px var(--mono);color:var(--accent);margin-bottom:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;row-gap:6px}
+.compose .lbl .x{color:var(--dim);cursor:pointer}
+.acts .cpd{background:var(--accent);border-color:var(--accent);color:#fff;animation:copypop .45s cubic-bezier(.2,.9,.3,1.4)}
+.c .acts:has(.cpd){opacity:1}
+.quick{display:inline-flex;gap:6px}
+.c.nsel{outline:1.5px solid var(--accent);outline-offset:-1.5px;background:#221f40}
+.c .t textarea{width:100%;box-sizing:border-box;resize:none;overflow:hidden;font:inherit;line-height:1.45;padding:6px 8px;border-radius:6px;background:var(--bg);color:var(--text);border:1px solid var(--accent)}
+.c .shotimg{display:block;margin-top:7px;max-width:100%;max-height:120px;border-radius:5px;border:1px solid var(--line);cursor:zoom-in}
+.c .shotpend{display:block;margin-top:6px;font-size:11px;color:var(--dim)}
+.ann{position:absolute;z-index:4;pointer-events:none;touch-action:none}
+.stage.drawing .ann{pointer-events:auto;cursor:crosshair}
+.anntb{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:9;display:none;gap:6px;align-items:center;
+  background:rgba(20,20,24,.92);border:1px solid #3a3a42;border-radius:10px;padding:6px 8px;box-shadow:0 6px 20px rgba(0,0,0,.5);font-size:12px}
+.stage.drawing .anntb{display:flex}
+.anntb button{padding:4px 9px;font-size:12px;display:inline-flex;align-items:center;gap:5px}
+.anntb button.on{background:#ff3b30;border-color:#ff3b30;color:#fff}
+.anntb .hint{color:var(--dim);margin:0 4px;white-space:nowrap}
+#drawBtn.on{background:#ff3b30;border-color:#ff3b30;color:#fff}
+.nctx{position:fixed;z-index:60;background:#1c1c20;border:1px solid #333;border-radius:8px;padding:4px;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:none}
+.nctx div{padding:7px 10px;border-radius:5px;cursor:pointer}
+.nctx div:hover{background:#2a2a30}
+.quick button{font:12px -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;padding:3px 9px;border-radius:999px;color:var(--text);display:inline-flex;align-items:center;gap:6px}
+.quick button kbd{font-size:10px;padding:0 4px;color:var(--dim)}
+.quick button.hit{background:var(--accent);border-color:var(--accent);color:#fff;animation:copypop .45s cubic-bezier(.2,.9,.3,1.4)}
+.quick button.hit kbd{color:#fff;border-color:rgba(255,255,255,.4);background:transparent}
+.keys{color:var(--dim);font-size:11.5px;margin-top:6px}
+kbd{font:11px var(--mono);background:#222;border:1px solid #333;border-bottom-width:2px;border-radius:4px;padding:0 4px;color:#ccc}
+.filters{display:flex;gap:4px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.filters button{padding:3px 9px;font-size:12px}
+.filters button.on{border-color:var(--accent);color:var(--accent)}
+#list{overflow:auto;flex:1;padding:6px 8px 20px}
+.c{position:relative;border:1px solid transparent;border-radius:8px;padding:9px 10px;margin:4px 0;cursor:pointer;background:var(--panel2)}
+.c:hover{border-color:#3a3a40}
+.c.now{border-color:var(--accent)}
+.c.done{opacity:.5}
+.c.done .t{text-decoration:line-through}
+.c .top{display:flex;align-items:center;gap:8px}
+.c .when{font:12px var(--mono);color:var(--accent)}
+.c .who{font-size:11px;color:var(--dim)}
+.c .t{margin-top:4px;white-space:pre-wrap;word-wrap:break-word}
+.c .acts{position:absolute;top:5px;right:6px;display:flex;gap:5px;opacity:0;pointer-events:none;transition:opacity .12s;
+  background:var(--panel2);padding-left:6px;box-shadow:-10px 0 10px var(--panel2);border-radius:6px}
+.c:hover .acts{opacity:1;pointer-events:auto}
+.c .acts button{padding:1px 7px;font-size:11px;line-height:1.5;white-space:nowrap}
+.c .reply{margin:6px 0 0 10px;padding-left:8px;border-left:2px solid var(--line);font-size:13px;color:#cfcfcf}
+.c .reply b{color:var(--accent2);font-weight:600}
+.c input[type=checkbox]{accent-color:var(--ok);margin:0}
+.status{font-size:11px;color:var(--dim)}
+.volgrp{position:relative;display:inline-flex;align-items:center;gap:6px}
+#volBtn{width:32px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+#volBtn svg{width:16px;height:16px}
+.volpop{display:inline-flex;align-items:center}
+#vol{width:72px;accent-color:#8d8d93;cursor:pointer;margin:0}
+main.fs-min .volpop{background:transparent}
+.gotc{width:92px;padding:5px 8px;font:12px var(--mono);background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:inherit}
+.gotc::placeholder{color:#777}
+.gotc:focus{outline:none;border-color:var(--accent);width:150px}
+.gotc.bad{border-color:#c2493a;animation:tcshake .4s ease-out}
+.fstxt{display:none;flex:1 1 260px;min-width:160px;max-width:560px;padding:6px 10px;font:inherit;font-size:13px;border-radius:6px;
+  background:rgba(28,28,32,.72);border:1px solid rgba(255,255,255,.14);color:#fff;backdrop-filter:blur(6px)}
+.fstxt::placeholder{color:rgba(255,255,255,.45)}
+.fstxt:focus{outline:none;border-color:var(--accent);background:rgba(20,20,26,.9)}
+main.fs-min .fstxt{display:block}
+main.fs-min .gotc{background:rgba(28,28,32,.72);border-color:rgba(255,255,255,.14)}
+.shotgrp{display:inline-flex;gap:4px}
+.shotb{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;font-size:11px;font-weight:600;letter-spacing:.04em}
+.shotb svg{width:14px;height:14px}
+.shotb.copied{background:var(--accent);border-color:var(--accent);color:#fff;animation:copypop .45s cubic-bezier(.2,.9,.3,1.4)}
+.shotb.copyfail{background:#5a2620;border-color:#c2493a;color:#ffb4a8;animation:tcshake .4s ease-out}
+.status.saving{color:var(--accent)}
+.status.err{color:var(--danger)}
+.row button{white-space:nowrap}
+.row{flex-wrap:wrap}
+.mic{display:inline-flex;align-items:center;gap:6px}
+.mic.on{background:#3a1416;border-color:#d0614f;color:#ffb4a8}
+.rec{display:inline-flex;align-items:center;gap:8px;font:12px var(--mono);color:#ffb4a8}
+.dotr{width:9px;height:9px;border-radius:50%;background:#e5484d;animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.lvl{width:60px;height:5px;background:#2c2c30;border-radius:3px;overflow:hidden;display:inline-block}
+.lvl i{display:block;height:100%;width:0;background:var(--ok);transition:width .1s}
+.vpend{margin:8px 10px 0;padding:8px 10px;border:1px dashed var(--accent);border-radius:8px;font-size:12.5px;color:var(--accent2);line-height:1.5}
+.vpend button{padding:2px 9px;font-size:12px;margin-left:4px}
+.vprog{height:6px;background:#2c2c30;border-radius:3px;overflow:hidden;margin-top:7px}
+.vprog i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .6s ease}
+.vprog.wait i{width:30%;animation:vwait 1.4s ease-in-out infinite}
+@keyframes vwait{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+.vtag{font:10px var(--mono);color:var(--accent2);border:1px solid var(--accent);border-radius:4px;padding:0 4px}
+.rategrp{display:inline-flex;align-items:center;gap:4px}
+.ratebtn{padding:4px 9px;font-size:16px;line-height:1}
+.ctx{position:fixed;z-index:50;background:#1c1c20;border:1px solid #333;border-radius:8px;padding:4px;min-width:190px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:none}
+.ctx div{padding:7px 10px;border-radius:5px;cursor:pointer}
+.ctx div:hover{background:#2a2a30}
+.ctx .danger{color:#ff8a7a}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;width:min(440px,90vw)}
+.modal .box p{margin:0 0 6px}
+.modal .box .sub{color:var(--dim);font-size:12.5px;word-break:break-all}
+.modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+button.dangerbtn{background:#b4402f;border-color:#b4402f;color:#fff;font-weight:600}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#222;border:1px solid #444;padding:8px 14px;border-radius:8px;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1}
+
+/* quick note editor */
+.qedit{color:var(--dim) !important}
+#qed .box{width:min(680px,94vw);max-height:88vh;overflow:auto}
+#qed .sub{word-break:normal}
+.qrows{margin:12px 0 10px}
+.qrow{display:grid;grid-template-columns:22px 150px minmax(0,1fr) auto;gap:8px;align-items:start;margin:8px 0}
+.qrow kbd{margin-top:8px;text-align:center}
+.qrow input{min-width:0;width:100%}
+.qbtns{display:inline-flex;gap:4px}
+.qbtns button{padding:5px 8px}
+.qbtns button:disabled{opacity:.3;cursor:default}
+#qed .acts .grow{flex:1}
+@media (max-width:620px){ .qrow{grid-template-columns:22px minmax(0,1fr) auto} .qrow textarea{grid-column:2 / -1;grid-row:2} }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="head"><img src="/vp-icon.png" alt="VP" style="width:24px;height:24px;border-radius:5px;vertical-align:middle"><span class="brand" style="white-space:nowrap;letter-spacing:0;font-size:12.5px">VP Video Review<span class="by"><i>by</i> Viral Profits</span></span><span class="grow"></span><button id="refresh" title="Rescan folders">&#8635;</button><button id="vidsHide" title="Hide video list">&#171;</button></div>
+    <div id="searchwrap"><input id="search" placeholder="Filter videos"><button id="searchX" title="Clear (Esc)">&#10005;</button></div>
+    <div id="multibar"><button id="mCopy" title="Copy the open notes from every selected video">Copy all notes</button><button id="mTrash">Move to Trash</button><button id="mClear" title="Clear selection (Esc)">&#10005;</button></div>
+    <div id="vids"></div>
+    <div class="rootst" id="rootst"></div>
+  </aside>
+
+  <main>
+    <div class="stage" id="stage">
+      <button id="vidsOpen" title="Show video list">&#9776; Videos</button>
+      <button id="notesOpen" title="Show notes">&#8249; Notes <span class="badge" id="notesCount" style="display:none"></span></button>
+      <div class="empty" id="empty">Videos from your <b>Downloads</b> folder show up on the left. Pick one to start. To add more folders, open <b>roots.txt</b>.</div>
+      <video id="v" playsinline preload="auto" style="display:none"></video>
+      <div class="err" id="verr"></div>
+      <canvas class="ann" id="ann"></canvas>
+      <div class="anntb" id="anntb"><button data-tool="rect" class="on" title="Box (B)"><svg width="13" height="13" viewBox="0 0 13 13"><rect x="1.5" y="2.5" width="10" height="8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Box</button><button data-tool="arrow" title="Arrow (A)"><svg width="13" height="13" viewBox="0 0 13 13"><path d="M2 11L11 2M5 2h6v6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Arrow</button><button data-act="undo" title="Undo (Cmd+Z)">Undo</button><button data-act="clear">Clear</button><span class="hint" id="annhint">Drag on the frame, then type the note and press Enter. Esc cancels.</span></div>
+      <div class="recdot" id="recdot"><span class="dotr"></span><span id="recdott">REC</span></div>
+    </div>
+    <div class="ctrl">
+      <div class="bar" id="bar">
+        <div class="track"></div><div class="buf" id="buf"></div><div class="prog" id="prog"></div>
+        <div id="marks"></div><div class="sel" id="sel"></div><div class="head-dot" id="dot"></div>
+        <div class="hover-tc" id="htc"></div>
+      </div>
+      <div class="row">
+        <button id="play" style="width:64px">Play</button>
+        <span class="volgrp"><button id="volBtn" title="Mute (M)"></button><span class="volpop"><input id="vol" type="range" min="0" max="1" step="0.01" value="1" title="Volume (Up/Down arrows)"></span></span>
+        <span class="tcwrap"><span class="tc" id="tc" title="Click to copy the current timecode">00:00:00:00 <small>/ 00:00:00:00</small></span><span class="copybub" id="copybub"></span></span>
+        <input id="goTc" class="gotc" placeholder="Go to" title="Go to a timecode: type or paste one and press Enter (G)" autocomplete="off" spellcheck="false">
+        <button id="mic" class="mic" title="Voice review (R)">&#9679; Voice</button>
+        <span id="rec" class="rec" style="display:none"><span class="dotr"></span><span id="rect">00:00</span><span class="lvl"><i id="lvl"></i></span></span>
+        <input id="fsTxt" class="fstxt" placeholder="Comment at this frame, Enter to post" title="Type a note at the current frame (C)" autocomplete="off">
+        <span class="grow"></span>
+        <span class="shotgrp"><button id="drawBtn" class="shotb" title="Draw a box or arrow on this frame and attach it to a note (D)"><svg viewBox="0 0 16 16" fill="none"><path d="M3 13l1-3.5L11 2.5l2.5 2.5L6.5 12z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M9.5 4l2.5 2.5" stroke="currentColor" stroke-width="1.3"/></svg></button><button id="shot" class="shotb" title="Copy this frame to the clipboard and save it to Downloads, with the timecode in the corner (S)"><svg viewBox="0 0 16 16" fill="none"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h1.6l1.1-1.5h3.6L10.9 4h1.6A1.5 1.5 0 0 1 14 5.5v6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8.4" r="2.4" stroke="currentColor" stroke-width="1.3"/></svg><span>TC</span></button><button id="shotClean" class="shotb" title="Copy this frame to the clipboard and save it to Downloads, clean, no timecode (Shift+S)"><svg viewBox="0 0 16 16" fill="none"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h1.6l1.1-1.5h3.6L10.9 4h1.6A1.5 1.5 0 0 1 14 5.5v6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8.4" r="2.4" stroke="currentColor" stroke-width="1.3"/></svg></button></span>
+        <span class="status" id="res" title="Video resolution"></span>
+        <label class="status">FPS
+          <select id="fps"><option>23.976</option><option>24</option><option>25</option><option>29.97</option><option>30</option><option>50</option><option>59.94</option><option>60</option></select>
+        </label>
+        <span class="rategrp"><button id="rateDown" class="ratebtn" title="Slower">&#8249;</button><select id="rate" title="Playback speed"><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option><option value="2.5">2.5x</option><option value="3">3x</option></select><button id="rateUp" class="ratebtn" title="Faster">&#8250;</button></span>
+        <button id="notesBtn" title="Show notes and shortcuts (N)">Notes &#9652;</button>
+        <button id="fs" title="Fullscreen (F)">&#x26F6;</button>
+      </div>
+    </div>
+    <div class="compose">
+      <div class="lbl"><span id="clbl">@ 00:00:00:00</span><span class="x" id="clr" style="display:none">cancel (Esc)</span><span class="grow"></span><span class="quick" id="quick"></span></div>
+      <textarea id="txt" rows="2" placeholder="Leave a note at this moment. Enter to post, Shift+Enter for a new line."></textarea>
+      <div class="keys">
+        <kbd>Space</kbd> play &nbsp; <kbd>C</kbd> comment &nbsp; <kbd>Esc</kbd> cancel &nbsp; <kbd>R</kbd> voice &nbsp; <kbd>I</kbd>/<kbd>O</kbd> mark in/out &nbsp; <kbd>&larr;</kbd><kbd>&rarr;</kbd> 1 frame &nbsp; <kbd>Shift</kbd>+<kbd>&larr;</kbd><kbd>&rarr;</kbd> 1 sec &nbsp; <kbd>J</kbd>/<kbd>L</kbd> 5 sec &nbsp; <kbd>[</kbd>/<kbd>]</kbd> prev/next note &nbsp; <kbd>,</kbd>/<kbd>.</kbd> prev/next change &nbsp; <kbd>F</kbd> fullscreen &nbsp; <kbd>D</kbd> draw box/arrow &nbsp; <kbd>M</kbd> mute &nbsp; <kbd>&uarr;</kbd><kbd>&darr;</kbd> volume &nbsp; <kbd>G</kbd> go to timecode &nbsp; <kbd>S</kbd> copy + save frame with timecode &nbsp; <kbd>Shift</kbd>+<kbd>S</kbd> copy + save clean frame &nbsp; <kbd id="pasteKey">&#8984;V</kbd> paste a timecode to jump &nbsp; <kbd>N</kbd> notes (fullscreen) &nbsp; <kbd>1</kbd> to <kbd>9</kbd> quick notes (Edit changes them)
+      </div>
+    </div>
+  </main>
+
+  <section class="notes">
+    <div class="head"><b id="title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Notes</b><span class="grow"></span><span class="status" id="status"></span><button id="notesHide" title="Hide notes">&#187;</button></div>
+    <div class="filters">
+      <button data-f="open" class="on">Open</button><button data-f="all">All</button><button data-f="done">Resolved</button>
+      <span class="grow"></span><button id="copy" title="Copy notes as text">Copy</button>
+    </div>
+    <div id="vpend" class="vpend" style="display:none"></div>
+    <div id="list"></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+<div class="nctx" id="nctx"><div data-n="copy" id="nctxCopy">Copy note</div><div data-n="clear">Clear selection</div></div>
+<div class="ctx" id="ctx"><div data-c="reveal" id="ctxReveal">Show in Finder</div><div data-c="copy" id="ctxCopy">Copy all notes</div><div data-c="trash" class="danger" id="ctxTrash">Move to Trash</div></div>
+<div class="modal" id="modal"><div class="box"><p id="mTitle"></p><div class="sub" id="mSub"></div>
+  <div class="acts"><button id="mCancel">Cancel</button><button id="mOk" class="dangerbtn">Move to Trash</button></div></div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const v = $('#v');
+let vids = [], cur = null, rv = null, filter = 'open', inPt = null, outPt = null, saveT = null, dirty = false;
+
+const fpsVal = () => parseFloat($('#fps').value);
+function tc(sec, fpsOverride){
+  const fps = Math.round(fpsOverride || fpsVal()); sec = Math.max(0, sec || 0);
+  const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = Math.floor(sec%60);
+  const f = Math.min(fps-1, Math.round((sec - Math.floor(sec)) * fps));
+  return [h,m,s,f].map(n => String(n).padStart(2,'0')).join(':');
+}
+const esc = s => (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),1600); }
+const fmtSize = b => b > 1e9 ? (b/1e9).toFixed(1)+' GB' : (b/1e6).toFixed(0)+' MB';
+
+let showOld = true;
+try { showOld = localStorage.getItem('vr.showOld') !== '0'; } catch(e) {}
+let vidsSig = '';
+async function loadVids(quiet){
+  let list;
+  try { list = await (await fetch('/api/videos')).json(); }
+  catch(e){ if (quiet) return; list = []; }
+  // the open video's notes in memory are the freshest truth for its badge
+  if (cur && rv){ const me = list.find(x => x.id === cur.id); if (me){ me.open = rv.comments.filter(c=>!c.resolved).length; me.comments = rv.comments.length; } }
+  const sig = JSON.stringify(list.map(x => [x.id, x.open, x.comments, x.size, x.mtime]));
+  vids = list;
+  if (cur) cur = vids.find(x => x.id === cur.id) || cur;   // keep pointing at the live list entry
+  if (!quiet || sig !== vidsSig) renderVids();
+  vidsSig = sig;
+  if (!quiet) loadRoots();
+}
+// keep the left list (new videos + note counts) in sync with what's on disk
+function syncCounts(){
+  if (!cur || !rv) return;
+  const open = rv.comments.filter(c=>!c.resolved).length, n = rv.comments.length;
+  for (const x of [cur, vids.find(y => y.id === cur.id)]) if (x){ x.open = open; x.comments = n; }
+  renderVids();
+}
+setInterval(() => { if (!document.hidden && !drag && $('#ctx').style.display !== 'block' && $('#modal').style.display !== 'flex') loadVids(true); }, 8000);
+async function loadRoots(){
+  try {
+    const res = await fetch('/api/roots');
+    if (!res.ok) throw 0;
+    const r = await res.json(), list = Array.isArray(r) ? r : (r.roots || []);
+    $('#rootst').innerHTML = '<div style="margin-bottom:4px">Scanned folders</div>' + list.map(s => s.ok
+      ? `<div class="r" title="${esc(s.path)}"><span>&#10003;</span><span class="p">${esc(s.path)}</span><span>${s.count ?? s.videos ?? 0}</span></div>` + (s.errors||[]).slice(0,3).map(e=>`<div class="e">${esc(e)}</div>`).join('')
+      : `<div class="r bad" title="${esc(s.line)}"><span>!</span><span class="p">${esc(s.line)}</span></div><div class="e">${esc(s.error)}</div>`).join('');
+  } catch(e) { $('#rootst').textContent = 'Folder status unavailable. Restart Video Review to see it.'; }
+}
+// video length in the list: read from each file's metadata in the background, cached per file version
+let durCache = {};
+try { durCache = JSON.parse(localStorage.getItem('vr_durs') || '{}') || {}; } catch(e){}
+const durKey = x => `${x.id}|${x.size}|${Math.round(x.mtime || 0)}`;
+// videos you've opened (per file version, so a re-render with the same name shows as new)
+let seen = new Set();
+try { seen = new Set(JSON.parse(localStorage.getItem('vr_seen') || '[]')); } catch(e){}
+function saveSeen(){ try { localStorage.setItem('vr_seen', JSON.stringify([...seen].slice(-5000))); } catch(e){} }
+function markSeen(x){ const k = durKey(x); if (seen.has(k)) return; seen.add(k); saveSeen(); }
+function toggleRead(x){ const k = durKey(x); seen.has(k) ? seen.delete(k) : seen.add(k); saveSeen(); renderVids(); }
+function fmtLen(sec){
+  if (!(sec > 0)) return '';
+  sec = Math.round(sec); const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s2 = sec%60;
+  return h ? `${h}:${String(m).padStart(2,'0')}:${String(s2).padStart(2,'0')}` : `${m}:${String(s2).padStart(2,'0')}`;
+}
+function setDur(key, sec){
+  if (!(sec > 0) || !isFinite(sec)) return;
+  durCache[key] = Math.round(sec * 10) / 10;
+  const keys = Object.keys(durCache);
+  if (keys.length > 3000) keys.slice(0, keys.length - 3000).forEach(k => delete durCache[k]);
+  try { localStorage.setItem('vr_durs', JSON.stringify(durCache)); } catch(e){}
+  document.querySelectorAll('#vids .dur').forEach(el => { if (el.dataset.k === key) el.textContent = fmtLen(sec); });
+}
+const durTried = new Set(); let durBusy = 0;
+function probeDurations(){
+  const todo = visibleIds().map(id => vids.find(x => x.id === id)).filter(x => x && !durCache[durKey(x)] && !durTried.has(durKey(x)));
+  while (durBusy < 3 && todo.length){
+    const x = todo.shift(), key = durKey(x); durTried.add(key); durBusy++;
+    const pv = document.createElement('video'); pv.preload = 'metadata'; pv.muted = true;
+    let done = false;
+    const finish = () => { if (done) return; done = true; clearTimeout(to); pv.removeAttribute('src'); pv.load(); durBusy--; probeDurations(); };
+    const to = setTimeout(finish, 20000);
+    pv.onloadedmetadata = () => { setDur(key, pv.duration); finish(); };
+    pv.onerror = finish;
+    pv.src = '/video?id=' + encodeURIComponent(x.id);
+  }
+}
+// when the file was last written (render/copy time), short: "3:42 PM", "Yest 3:42 PM", "Mon 3:42 PM", "Dec 1"
+function fmtWhen(sec){
+  if (!sec) return '';
+  const d = new Date(sec * 1000), now = new Date();
+  const time = d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+  const day0 = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((day0(now) - day0(d)) / 864e5);
+  if (days <= 0) return time;
+  if (days === 1) return 'Yest ' + time;
+  if (days < 7) return d.toLocaleDateString([], {weekday: 'short'}) + ' ' + time;
+  return d.toLocaleDateString([], d.getFullYear() === now.getFullYear() ? {month: 'short', day: 'numeric'} : {month: 'short', day: 'numeric', year: 'numeric'});
+}
+const fmtWhenFull = sec => sec ? new Date(sec * 1000).toLocaleString([], {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'}) : '';
+function vidRow(x){
+  return `
+    <div class="vid ${x.old?'old':''} ${cur && cur.id===x.id?'on':''} ${sel.size>=2&&sel.has(x.id)?'picked':''}" data-id="${esc(x.id)}">
+      <div class="n">${esc(x.name)}</div>
+      <div class="m">${x.old?'<span class="oldtag">OLD</span>':''}<span class="dur" data-k="${esc(durKey(x))}">${fmtLen(durCache[durKey(x)])}</span><span>${fmtSize(x.size)}</span><span class="when" title="Modified ${esc(fmtWhenFull(x.mtime))}">${esc(fmtWhen(x.mtime))}</span>${seen.has(durKey(x))?'<span class="rd read" title="Mark as unread"></span>':'<span class="rd unread" title="Unread. Click to mark as read"></span>'}${x.open?`<span class="badge">${x.open}</span>`:''}</div>
+    </div>`;
+}
+function renderVids(){
+  const q = $('#search').value.toLowerCase();
+  const hit = x => !q || x.name.toLowerCase().includes(q) || (x.folder||'').toLowerCase().includes(q);
+  const curv = vids.filter(x => !x.old && hit(x)), oldv = vids.filter(x => x.old && hit(x));
+  let html = curv.map(vidRow).join('');
+  if (oldv.length) html += `<div class="vsep" id="oldToggle">${showOld?'&#9662;':'&#9656;'} Old drafts (${oldv.length})</div>` + (showOld ? oldv.map(vidRow).join('') : '');
+  $('#vids').innerHTML = html || '<div class="empty">No videos found.</div>';
+  updMulti(); setTimeout(probeDurations, 50);
+  const t = $('#oldToggle'); if (t) t.onclick = () => { showOld = !showOld; try { localStorage.setItem('vr.showOld', showOld?'1':'0'); } catch(e) {} renderVids(); };
+}
+const ntip = document.createElement('div'); ntip.className = 'ntip'; document.body.appendChild(ntip);
+$('#vids').addEventListener('mouseover', e => {
+  const row = e.target.closest('.vid'); if (!row){ ntip.classList.remove('on'); return; }
+  const n = row.querySelector('.n'), x = vids.find(y => y.id === row.dataset.id);
+  if (!x || n.scrollWidth <= n.clientWidth){ ntip.classList.remove('on'); return; }
+  ntip.innerHTML = esc(x.name) + (x.rel !== x.name ? `<small>${esc(x.folder)} / ${esc(x.rel)}</small>` : '');
+  const r = row.getBoundingClientRect(), side = $('aside').getBoundingClientRect();
+  ntip.style.left = (side.right + 8) + 'px';
+  ntip.style.top = Math.min(r.top, innerHeight - ntip.offsetHeight - 8) + 'px';
+  ntip.classList.add('on');
+});
+$('#vids').addEventListener('mouseleave', () => ntip.classList.remove('on'));
+$('#vids').addEventListener('scroll', () => ntip.classList.remove('on'));
+// multi-select: Cmd/Ctrl-click toggles a video, Shift-click selects a range; plain click just opens one
+let sel = new Set(), selAnchor = null;
+const visibleIds = () => [...document.querySelectorAll('#vids .vid')].map(el => el.dataset.id);
+function updMulti(){
+  sel = new Set([...sel].filter(id => vids.some(x => x.id === id)));
+  const on = sel.size >= 2;
+  $('#searchwrap').style.display = on ? 'none' : '';
+  $('#multibar').classList.toggle('on', on);
+  if (on){
+    if (!$('#mCopy').classList.contains('copied')) $('#mCopy').textContent = 'Copy all notes';
+    const bytes = selVids().reduce((a, x) => a + (x.size || 0), 0);
+    $('#mTrash').textContent = `Trash ${fmtSize(bytes)}`;
+    $('#mTrash').title = `Move the ${sel.size} selected videos (${fmtSize(bytes)}) to the ${binName}`;
+  }
+  document.querySelectorAll('#vids .vid').forEach(el => el.classList.toggle('picked', on && sel.has(el.dataset.id)));
+}
+function clearSel(){ if (!sel.size) return; sel.clear(); updMulti(); }
+$('#vids').addEventListener('mousedown', e => { if (e.shiftKey && e.target.closest('.vid')) e.preventDefault(); });
+$('#vids').onclick = e => {
+  const el = e.target.closest('.vid'); if (!el) return;
+  if (e.target.closest('.rd')){ const xr = vids.find(y => y.id === el.dataset.id); if (xr) toggleRead(xr); return; }
+  const id = el.dataset.id;
+  if (e.shiftKey){
+    const ids = visibleIds(), from = selAnchor || (cur && cur.id) || id;
+    let a = ids.indexOf(from), b = ids.indexOf(id); if (a < 0) a = b;
+    const range = ids.slice(Math.min(a, b), Math.max(a, b) + 1);
+    if (!(e.metaKey || e.ctrlKey)) sel.clear();
+    range.forEach(x => sel.add(x));
+  } else if (e.metaKey || e.ctrlKey){
+    if (!sel.size && cur && cur.id !== id) sel.add(cur.id);
+    sel.has(id) ? sel.delete(id) : sel.add(id);
+    selAnchor = id;
+  } else {
+    sel.clear(); selAnchor = id; const xv = vids.find(y => y.id === id); if (xv) markSeen(xv); updMulti(); openVid(id); return;
+  }
+  updMulti();
+};
+const selVids = () => visibleIds().filter(id => sel.has(id)).map(id => vids.find(x => x.id === id)).filter(Boolean);
+async function copyMany(list, btn){
+  let total = 0, withNotes = 0;
+  const parts = await Promise.all(list.map(async x => {
+    let r = null;
+    try { r = await (await fetch('/api/review?id=' + encodeURIComponent(x.id))).json(); } catch(e){}
+    if (cur && cur.id === x.id && rv) r = rv;
+    const open = (r && r.comments || []).filter(c => !c.resolved).sort((a, b) => a.in - b.in);
+    if (!open.length) return null;
+    total += open.length; withNotes++;
+    const fps = (r && r.fps) || fpsVal();
+    return notesText(x.name, open, fps);
+  }));
+  const txt = parts.filter(Boolean).join('\n\n');
+  if (!txt){ toast('No open notes on the selected videos'); return; }
+  let ok = true;
+  try { await navigator.clipboard.writeText(txt); }
+  catch(e){ try { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch(e2){ ok = false; } }
+  const msg = `Copied ${total} note${total>1?'s':''}`;
+  if (btn){
+    clearTimeout(btn._t); btn.classList.remove('copied', 'copyfail'); void btn.offsetWidth;
+    btn.classList.add(ok ? 'copied' : 'copyfail');
+    btn.innerHTML = ok ? `<svg viewBox="0 0 12 12" fill="none"><path d="M2.2 6.4l2.4 2.4 5.2-5.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>${msg}` : 'Copy failed';
+    btn._t = setTimeout(() => { btn.classList.remove('copied', 'copyfail'); updMulti(); if (!$('#multibar').classList.contains('on')) btn.textContent = 'Copy all notes'; }, 1800);
+  }
+  toast(ok ? `${msg} from ${withNotes} video${withNotes>1?'s':''}` : 'Copy failed');
+}
+async function trashMany(list){
+  if (!list.length) return;
+  const ids = new Set(list.map(x => x.id)), wasCur = cur && ids.has(cur.id);
+  if (wasCur){
+    if (rec) await stopVoice();
+    v.pause(); v.removeAttribute('src'); v.load();
+    await new Promise(r => setTimeout(r, 300));
+  }
+  const failed = [];
+  for (const x of list){
+    try {
+      const r = await fetch('/api/trash?id=' + encodeURIComponent(x.id), {method:'POST'});
+      if (r.ok) vids = vids.filter(y => y.id !== x.id); else failed.push(x);
+    } catch(e){ failed.push(x); }
+  }
+  const moved = list.length - failed.length;
+  toast(failed.length ? `Moved ${moved} to the ${binName}. Couldn't move ${failed.map(x => x.name).join(', ')}` : `Moved ${moved} video${moved>1?'s':''} to the ${binName}`);
+  sel.clear();
+  if (wasCur){
+    if (failed.some(x => x.id === cur.id)) openVid(cur.id);
+    else {
+      cur = null; rv = null; v.style.display = 'none'; $('#empty').style.display = ''; $('#title').textContent = 'Notes';
+      renderAll(); $('#vpend').style.display = 'none';
+      if (vids.length) openVid(vids[0].id);
+    }
+  }
+  renderVids();
+}
+$('#mCopy').onclick = () => copyMany(selVids(), $('#mCopy'));
+$('#mTrash').onclick = () => trashMany(selVids());
+$('#mClear').onclick = clearSel;
+
+// right-click a video: reveal it or move it to the Trash / Recycle Bin
+const isWin = /Win/.test(navigator.platform);
+const binName = isWin ? 'Recycle Bin' : 'Trash';
+$('#ctxReveal').textContent = isWin ? 'Show in File Explorer' : 'Show in Finder';
+$('#ctxTrash').textContent = 'Move to ' + binName;
+$('#mOk').textContent = 'Move to ' + binName;
+let ctxVid = null;
+$('#vids').oncontextmenu = e => {
+  const el = e.target.closest('.vid'); if (!el) return;
+  e.preventDefault(); ctxVid = vids.find(x => x.id === el.dataset.id); if (!ctxVid) return;
+  if (!(sel.size >= 2 && sel.has(ctxVid.id))) clearSel();
+  const many = sel.size >= 2;
+  $('#ctxReveal').style.display = many ? 'none' : '';
+  $('#ctxCopy').style.display = many ? '' : 'none';
+  $('#ctxCopy').textContent = `Copy all notes (${sel.size})`;
+  $('#ctxTrash').textContent = many ? `Move ${sel.size} to ${binName} (${fmtSize(selVids().reduce((a, x) => a + (x.size || 0), 0))})` : 'Move to ' + binName;
+  const m = $('#ctx'); m.style.display = 'block';
+  m.style.left = Math.min(e.clientX, innerWidth - m.offsetWidth - 8) + 'px';
+  m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 8) + 'px';
+};
+const hideCtx = () => { $('#ctx').style.display = 'none'; };
+window.addEventListener('click', hideCtx); window.addEventListener('blur', hideCtx); window.addEventListener('scroll', hideCtx, true);
+$('#ctx').onclick = e => {
+  const c = e.target.dataset.c; hideCtx(); if (!ctxVid) return;
+  if (sel.size >= 2 && sel.has(ctxVid.id)){
+    if (c === 'copy') copyMany(selVids(), $('#mCopy'));
+    if (c === 'trash') trashMany(selVids());
+    return;
+  }
+  if (c === 'reveal') fetch('/api/reveal?id=' + encodeURIComponent(ctxVid.id), {method:'POST'});
+  if (c === 'trash') trashVid(ctxVid);
+};
+function askTrash(x){
+  $('#mTitle').innerHTML = `Move <b>${esc(x.name)}</b> (${fmtSize(x.size)}) to the ${binName}?`;
+  $('#mSub').textContent = x.rel + (x.comments ? `  ·  its ${x.comments} note${x.comments>1?'s':''} stay saved` : '');
+  $('#modal').style.display = 'flex'; $('#mOk').focus();
+  $('#mOk').onclick = () => { closeModal(); trashVid(x); };
+}
+const closeModal = () => { $('#modal').style.display = 'none'; $('#mOk').style.display = ''; $('#mCancel').textContent = 'Cancel'; };
+function alertBox(title, msg){
+  $('#mTitle').innerHTML = '<b>' + esc(title) + '</b>'; $('#mSub').textContent = msg;
+  $('#mOk').style.display = 'none'; $('#mCancel').textContent = 'OK';
+  $('#modal').style.display = 'flex'; $('#mCancel').focus();
+}
+$('#mCancel').onclick = closeModal;
+$('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
+async function trashVid(x){
+  const wasCur = cur && cur.id === x.id;
+  if (wasCur){
+    if (rec) await stopVoice();
+    v.pause(); v.removeAttribute('src'); v.load();   // release the file before moving it
+    await new Promise(r => setTimeout(r, 300));
+  }
+  const r = await fetch('/api/trash?id=' + encodeURIComponent(x.id), {method:'POST'});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok){ toast(j.error || 'Could not move it to the ' + binName); if (wasCur) openVid(x.id); return; }
+  toast(`${x.name} moved to the ${binName}`);
+  vids = vids.filter(y => y.id !== x.id);
+  if (wasCur){
+    cur = null; rv = null; v.style.display = 'none'; $('#empty').style.display = ''; $('#title').textContent = 'Notes';
+    renderAll(); $('#vpend').style.display = 'none';
+    if (vids.length) openVid(vids[0].id);
+  }
+  renderVids();
+}
+const updSearchX = () => $('#searchwrap').classList.toggle('has', !!$('#search').value);
+$('#search').oninput = () => { updSearchX(); renderVids(); };
+$('#searchX').onclick = () => { $('#search').value = ''; updSearchX(); renderVids(); $('#search').focus(); };
+$('#search').addEventListener('keydown', e => { if (e.key === 'Escape' && $('#search').value){ e.preventDefault(); e.stopPropagation(); $('#searchX').click(); } });
+$('#refresh').onclick = () => loadVids();
+
+async function openVid(id){
+  if (rec) await stopVoice();
+  cur = vids.find(x => x.id === id); if (!cur) return;
+  location.hash = encodeURIComponent(id);
+  loadKeyframes(id);
+  rv = await (await fetch('/api/review?id='+encodeURIComponent(id))).json();
+  if (rv.fps) $('#fps').value = String(rv.fps);
+  $('#title').textContent = cur.name; $('#title').title = cur.rel;
+  $('#empty').style.display='none'; v.style.display='block'; $('#verr').style.display='none';
+  v.src = '/video?id='+encodeURIComponent(id);
+  inPt = outPt = null; renderAll(); renderVids(); loadVoice(); loadChanges(id);
+}
+v.onerror = () => {
+  const e = $('#verr'); e.style.display='block';
+  e.textContent = "This browser can't play that file's codec. Export an H.264 or H.265 MP4 (or open the page in Safari, which plays ProRes).";
+};
+v.onloadedmetadata = () => { if (cur) setDur(durKey(cur), v.duration); if (rv && !rv.duration){ rv.duration = v.duration; } $('#res').textContent = v.videoWidth ? `${v.videoWidth}\u00d7${v.videoHeight}` : ''; renderAll(); };
+v.addEventListener('emptied', () => { $('#res').textContent = ''; });
+// copy the current frame (full resolution) to the clipboard with the timecode burned into the top left
+function frameBlob(withTc){
+  return new Promise((resolve, reject) => {
+    const w = v.videoWidth, h = v.videoHeight;
+    if (!w || !h) return reject(new Error('no video'));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d');
+    g.drawImage(v, 0, 0, w, h);
+    if (!withTc) return cv.toBlob(b => b ? resolve(b) : reject(new Error('encode failed')), 'image/png');
+    // small two-line tag, top left: timecode, then file name. Sized to stay out of the way but still be
+    // readable (and selectable with macOS Live Text) when the image is shared at full size.
+    const lines = [tc(v.currentTime), cur ? cur.name : ''];
+    const font = px => `500 ${px}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+    let fs = Math.max(16, Math.round(h * 0.02));
+    const maxW = w * 0.6;
+    g.font = font(fs);
+    while (fs > 14 && Math.max(...lines.map(t => g.measureText(t).width)) > maxW){ fs--; g.font = font(fs); }
+    if (g.measureText(lines[1]).width > maxW){            // still too long: trim the middle of the name
+      let n = lines[1];
+      while (n.length > 8 && g.measureText(n).width > maxW) n = n.slice(0, Math.ceil(n.length/2) - 2) + '…' + n.slice(Math.ceil(n.length/2) + 1).replace(/^…/, '');
+      lines[1] = n;
+    }
+    const pad = Math.round(fs * 0.5), m = Math.round(fs * 0.7), lh = Math.round(fs * 1.3);
+    const tw = Math.max(...lines.map(t => g.measureText(t).width));
+    const bw = tw + pad*2, bh = lh * lines.length - (lh - fs) + pad*2;
+    g.textBaseline = 'top';
+    g.fillStyle = 'rgba(0,0,0,0.78)';
+    if (g.roundRect){ g.beginPath(); g.roundRect(m, m, bw, bh, Math.round(fs*0.3)); g.fill(); } else g.fillRect(m, m, bw, bh);
+    lines.forEach((t, i) => { g.fillStyle = i ? 'rgba(255,255,255,0.88)' : '#fff'; g.fillText(t, m + pad, m + pad + i*lh); });
+    cv.toBlob(b => b ? resolve(b) : reject(new Error('encode failed')), 'image/png');
+  });
+}
+async function copyFrame(withTc){
+  if (!cur || !v.videoWidth) return toast('Open a video first');
+  const btn = withTc ? $('#shot') : $('#shotClean'), label = tc(v.currentTime);
+  const name = `${cur.name.replace(/\.[^.]+$/, '')}_${label.replace(/:/g, '-')}${withTc ? '' : '_clean'}.png`;
+  const blobP = frameBlob(withTc);   // grab the frame once; used for the clipboard and the download
+  let copied = true, saved = true;
+  try {
+    // pass the promise straight in so Safari still counts it as part of the click
+    await navigator.clipboard.write([new ClipboardItem({'image/png': blobP})]);
+  } catch(e){ copied = false; }
+  try {   // also save a PNG to Downloads
+    const b = await blobP, a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } catch(e){ saved = false; }
+  const ok = copied || saved;
+  if (!ok) toast("Couldn't grab this frame");
+  else if (!copied) toast("Couldn't copy to the clipboard, but the frame was saved to Downloads");
+  clearTimeout(btn._t);
+  btn.classList.remove('copied', 'copyfail'); void btn.offsetWidth;
+  btn.classList.add(ok ? 'copied' : 'copyfail');
+  btn.innerHTML = ok ? `<svg viewBox="0 0 12 12" fill="none"><path d="M2.2 6.4l2.4 2.4 5.2-5.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>${copied && saved ? 'Copied + saved' : copied ? 'Copied' : 'Saved'}` : btn.innerHTML;
+  const orig = btn._orig || (btn._orig = withTc ? SHOT_HTML : SHOT_CLEAN_HTML);
+  btn._t = setTimeout(() => { btn.classList.remove('copied', 'copyfail'); btn.innerHTML = orig; }, 1800);
+}
+const SHOT_HTML = $('#shot').innerHTML, SHOT_CLEAN_HTML = $('#shotClean').innerHTML;
+$('#shot').onclick = () => copyFrame(true);
+$('#shotClean').onclick = () => copyFrame(false);
+
+function save(){
+  if (!cur) return;
+  $('#status').textContent='saving'; $('#status').className='status saving';
+  dirty = true; clearTimeout(saveT);
+  saveT = setTimeout(async () => {
+    rv.fps = fpsVal(); rv.duration = v.duration || rv.duration;
+    try{
+      const r = await fetch('/api/review?id='+encodeURIComponent(cur.id), {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(rv)});
+      if (!r.ok) throw new Error(await r.text());
+      rv = await r.json(); dirty = false;
+      $('#status').textContent='saved'; $('#status').className='status';
+      syncCounts(); renderList();
+    }catch(err){ $('#status').textContent='save failed'; $('#status').className='status err'; }
+  }, 250);
+}
+
+function renderAll(){ renderMarks(); renderList(); renderLabel(); tick(); }
+// change markers turn from amber to gray once you've watched or jumped to them (remembered per export)
+let chgSeen = new Set();
+try { chgSeen = new Set(JSON.parse(localStorage.getItem('vr_chg_seen') || '[]')); } catch(e){}
+const chgKey = c => `${cur ? cur.id : ''}|${(+c.t).toFixed(2)}|${c.label || ''}`;
+function markChgSeen(c){
+  const k = chgKey(c); if (chgSeen.has(k)) return;
+  chgSeen.add(k); try { localStorage.setItem('vr_chg_seen', JSON.stringify([...chgSeen].slice(-4000))); } catch(e){}
+  renderMarks();
+}
+v.addEventListener('timeupdate', () => {
+  if (!chg.length || v.paused) return;
+  const t = v.currentTime;
+  for (const c of chg) if (t >= c.t && t <= c.t + Math.max(1, c.dur || 0) + 0.5 && !chgSeen.has(chgKey(c))) markChgSeen(c);
+});
+// change markers (amber, under the track): where the edit changed in this export, from '<video>.changes.json' or the MP4 chapters.
+// Hover shows what changed; click jumps there. Keys: . next change, , previous change.
+let chg = [];
+async function loadChanges(id){
+  chg = [];
+  try { const r = await fetch('/api/changes?id=' + encodeURIComponent(id)); if (r.ok){ const j = await r.json(); chg = (j.changes || []).filter(c => isFinite(+c.t)).map(c => ({...c, t: +c.t, dur: +(c.dur || 0)})).sort((a, b) => a.t - b.t); } } catch(e){}
+  renderMarks();
+}
+function jumpChange(dir){
+  if (!chg.length) return;
+  const t = v.currentTime, eps = 0.25;
+  const c = dir > 0 ? chg.find(x => x.t > t + eps) : [...chg].reverse().find(x => x.t < t - eps);
+  if (c){ v.currentTime = c.t; markChgSeen(c); bubble('Change ' + (chg.indexOf(c) + 1) + '/' + chg.length + ': ' + (c.label || '')); }
+}
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === '.'){ e.preventDefault(); jumpChange(1); } else if (e.key === ','){ e.preventDefault(); jumpChange(-1); }
+});
+function renderMarks(){
+  const d = v.duration || rv?.duration || 0;
+  if (!d || !rv){ $('#marks').innerHTML=''; return; }
+  const chgHtml = chg.map((c, i) => `<div class="cg ${chgSeen.has(chgKey(c)) ? 'seen' : ''}" data-ci="${i}" style="left:${c.t/d*100}%;width:${Math.max(.25,(c.dur||0)/d*100)}%"></div>`).join('');
+  $('#marks').innerHTML = chgHtml + rv.comments.map(c => {
+    const l = c.in/d*100;
+    const mk = `<div class="mk ${c.resolved?'done':''}" data-id="${esc(c.id)}" style="left:${l}%"></div>`;
+    if (c.out != null) return `<div class="rg" style="left:${l}%;width:${Math.max(.2,(c.out-c.in)/d*100)}%"></div>` + mk;
+    return mk;
+  }).join('');
+}
+// notes panel: hide it any time, and auto-hide when the window is narrow (about half the screen or less)
+const appEl = document.querySelector('.app');
+let notesUserHidden = false, drawerOpen = false;
+try { notesUserHidden = localStorage.getItem('vr_notes_hidden') === '1'; } catch(e){}
+const isNarrow = () => innerWidth < Math.max(1100, (screen.availWidth || innerWidth) * 0.6);
+let vidsUserHidden = false, vidsDrawer = false;
+try { vidsUserHidden = localStorage.getItem('vr_vids_hidden') === '1'; } catch(e){}
+function layoutNotes(){
+  if (!isNarrow()){ drawerOpen = false; vidsDrawer = false; }
+  const off = notesUserHidden || isNarrow();
+  appEl.classList.toggle('notes-off', off);
+  appEl.classList.toggle('notes-drawer', off && drawerOpen);
+  const voff = isNarrow() ? !vidsDrawer : vidsUserHidden;
+  appEl.classList.toggle('vids-off', voff);
+  appEl.classList.remove('vids-drawer');
+  const open = rv ? rv.comments.filter(c => !c.resolved).length : 0;
+  $('#notesCount').textContent = open; $('#notesCount').style.display = open ? '' : 'none';
+}
+$('#notesOpen').onclick = e => {
+  e.stopPropagation();
+  if (isNarrow()) drawerOpen = true;
+  else { notesUserHidden = false; try { localStorage.setItem('vr_notes_hidden', '0'); } catch(e){} }
+  layoutNotes();
+};
+$('#notesHide').onclick = () => {
+  if (drawerOpen) drawerOpen = false;
+  else { notesUserHidden = true; try { localStorage.setItem('vr_notes_hidden', '1'); } catch(e){} }
+  layoutNotes();
+};
+$('#vidsOpen').onclick = e => {
+  e.stopPropagation();
+  if (isNarrow()){ vidsDrawer = true; drawerOpen = false; }
+  else { vidsUserHidden = false; try { localStorage.setItem('vr_vids_hidden', '0'); } catch(e){} }
+  layoutNotes();
+};
+$('#vidsHide').onclick = () => {
+  if (vidsDrawer) vidsDrawer = false;
+  else { vidsUserHidden = true; try { localStorage.setItem('vr_vids_hidden', '1'); } catch(e){} }
+  layoutNotes();
+};
+window.addEventListener('resize', layoutNotes);
+document.addEventListener('mousedown', e => {
+  if (drawerOpen && !e.target.closest('.notes') && !e.target.closest('#notesOpen') && !e.target.closest('.modal') && !e.target.closest('.mk')){ drawerOpen = false; layoutNotes(); }
+});
+let focusNote = null, focusT = null;
+function renderList(){
+  layoutNotes();
+  if (!rv){ $('#list').innerHTML=''; return; }
+  // don't wipe a note that's being edited, or text being selected, while the video plays
+  const ae = document.activeElement;
+  if (ae && ae.tagName === 'TEXTAREA' && $('#list').contains(ae)) return;
+  const gs = getSelection && getSelection();
+  if (gs && !gs.isCollapsed && $('#list').contains(gs.anchorNode)) return;
+  updCopyLabel();
+  const items = rv.comments.filter(c => filter==='all' || (filter==='open' ? !c.resolved : c.resolved));
+  const t = v.currentTime;
+  $('#list').innerHTML = items.map(c => {
+    const when = tc(c.in) + (c.out!=null ? ' &rarr; '+tc(c.out) : '');
+    const now = t >= c.in - .05 && t <= (c.out ?? c.in + 1.5);
+    const foc = focusNote && focusNote.id === c.id;
+    return `<div class="c ${c.resolved?'done':''} ${now?'now':''} ${foc?'focus':''} ${noteSel.has(c.id)?'nsel':''}" data-id="${c.id}"${foc?` style="animation-delay:-${Date.now()-focusNote.at}ms"`:''}>
+      <div class="top"><input type="checkbox" ${c.resolved?'checked':''} title="Resolved"><span class="when">${when}</span><span class="who">${esc(c.author||'')}</span>${c.source==='voice'?'<span class="vtag">voice</span>':''}<span class="grow"></span>
+        <span class="acts">${c.audio?'<button data-a="clip" title="Hear what you said">&#9654; Clip</button>':''}<button data-a="edit">Edit</button>${copiedNote && copiedNote.id === c.id && Date.now() < copiedNote.until ? '<button data-a="copy" class="cpd">&#10003; Copied</button>' : '<button data-a="copy" title="Copy this note with the file name">Copy</button>'}<button data-a="del">Delete</button></span></div>
+      <div class="t">${esc(c.text)}</div>
+      ${c.shot ? `<img class="shotimg" data-shot="${esc(c.shot)}" src="/shot?name=${encodeURIComponent(c.shot)}" alt="" title="Annotated frame (click to open)" loading="lazy">` : (c.draw && c.draw.length ? (shotBusy.has(c.id) ? '<span class="shotpend">Saving annotated frame&hellip;</span>' : `<span class="shotpend shotretry" data-retry="${c.id}">Annotated frame not saved${srvOld ? ' (restart Video Review first)' : ''}. <u>Click to save it</u></span>`) : '')}
+      ${(c.replies||[]).map(r=>`<div class="reply"><b>${esc(r.author)}</b> ${esc(r.text)}</div>`).join('')}
+    </div>`;
+  }).join('') || `<div class="empty">${rv.comments.length ? 'Nothing here.' : 'No notes yet. Press C to add one.'}</div>`;
+}
+// select several notes: Shift+click a range, Cmd/Ctrl+click to add or remove one. Then Copy (or right-click > Copy).
+let noteSel = new Set(), noteAnchor = null;
+const visNoteIds = () => [...document.querySelectorAll('#list .c')].map(el => el.dataset.id);
+function updCopyLabel(){
+  const btn = $('#copy'); if (!btn || btn.classList.contains('copied') || btn.classList.contains('copyfail')) return;
+  btn.textContent = noteSel.size ? `Copy ${noteSel.size}` : 'Copy';
+  btn.title = noteSel.size ? `Copy the ${noteSel.size} selected note${noteSel.size>1?'s':''}` : 'Copy all open notes as text';
+}
+function clearNoteSel(){ if (!noteSel.size) return; noteSel.clear(); renderList(); }
+$('#list').addEventListener('mousedown', e => { if ((e.shiftKey || e.metaKey || e.ctrlKey) && e.target.closest('.c') && !e.target.closest('button,input,textarea')) e.preventDefault(); });
+$('#list').onclick = e => {
+  const el = e.target.closest('.c'); if (!el) return;
+  const c = rv.comments.find(x => x.id === el.dataset.id); if (!c) return;
+  if (e.target.type === 'checkbox'){ c.resolved = e.target.checked; renderAll(); save(); return; }
+  if (e.target.closest('[data-retry]')){ saveShot(c); return; }
+  if (e.target.dataset.shot){ window.open('/shot?name=' + encodeURIComponent(e.target.dataset.shot), '_blank'); return; }
+  if (!e.target.dataset.a && e.target.tagName !== 'TEXTAREA' && (e.shiftKey || e.metaKey || e.ctrlKey)){
+    if (e.shiftKey){
+      const ids = visNoteIds(); if (!noteAnchor || !ids.includes(noteAnchor)) noteAnchor = c.id;
+      const from = noteAnchor;
+      const a1 = ids.indexOf(from), b1 = ids.indexOf(c.id);
+      if (!(e.metaKey || e.ctrlKey)) noteSel.clear();
+      ids.slice(Math.min(a1, b1), Math.max(a1, b1) + 1).forEach(id => noteSel.add(id));
+    } else { noteSel.has(c.id) ? noteSel.delete(c.id) : noteSel.add(c.id); noteAnchor = c.id; }
+    renderList(); return;
+  }
+  const a = e.target.dataset.a;
+  if (a === 'del'){ if (confirmDel(el)) { rv.comments = rv.comments.filter(x => x !== c); renderAll(); save(); } return; }
+  if (a === 'edit'){ editComment(el, c); return; }
+  if (a === 'clip'){ playClip(c); return; }
+  if (a === 'copy'){ copyOneNote(c); return; }
+  if (e.target.tagName === 'TEXTAREA') return;
+  const gsel = getSelection();
+  if (gsel && !gsel.isCollapsed && el.contains(gsel.anchorNode)) return;   // dragging to select text: don't jump
+  noteAnchor = c.id;
+  if (noteSel.size){ noteSel.clear(); }
+  v.currentTime = c.in; v.pause(); renderList();
+};
+// right-click a note: copy it (or the whole selection)
+$('#list').addEventListener('contextmenu', e => {
+  const el = e.target.closest('.c'); if (!el || e.target.tagName === 'TEXTAREA') return;
+  e.preventDefault();
+  if (!noteSel.has(el.dataset.id)){ noteSel.clear(); noteSel.add(el.dataset.id); noteAnchor = el.dataset.id; renderList(); }
+  $('#nctxCopy').textContent = noteSel.size > 1 ? `Copy ${noteSel.size} notes` : 'Copy note';
+  const m = $('#nctx'); m.style.display = 'block';
+  m.style.left = Math.min(e.clientX, innerWidth - m.offsetWidth - 8) + 'px';
+  m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 8) + 'px';
+});
+const hideNctx = () => { $('#nctx').style.display = 'none'; };
+window.addEventListener('click', hideNctx); window.addEventListener('blur', hideNctx); window.addEventListener('scroll', hideNctx, true);
+$('#nctx').onclick = e => {
+  const n = e.target.dataset.n; hideNctx();
+  if (n === 'copy') copyNotes(rv.comments.filter(c => noteSel.has(c.id)), $('#copy'));
+  if (n === 'clear') clearNoteSel();
+};
+// copy one note, in the same format as the Copy button: "Notes on <file>" then the timecode line
+let copiedNote = null;
+async function copyOneNote(c){
+  const txt = notesText(cur.name, [c]);
+  let ok = true;
+  try { await navigator.clipboard.writeText(txt); }
+  catch(e){ try { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch(e2){ ok = false; } }
+  if (!ok) return toast('Copy failed');
+  copiedNote = {id: c.id, until: Date.now() + 1500};
+  renderList();
+  setTimeout(() => { if (copiedNote && copiedNote.id === c.id && Date.now() >= copiedNote.until){ copiedNote = null; renderList(); } }, 1550);
+}
+function confirmDel(el){
+  if (el.dataset.arm){ return true; }
+  el.dataset.arm = 1; const b = el.querySelector('[data-a=del]'); b.textContent='Confirm'; b.style.color='var(--danger)';
+  setTimeout(()=>{ delete el.dataset.arm; b.textContent='Delete'; b.style.color=''; }, 2500);
+  return false;
+}
+function editComment(el, c){
+  const t = el.querySelector('.t');
+  t.innerHTML = `<textarea rows="1">${esc(c.text)}</textarea>`;
+  const ta = t.querySelector('textarea');
+  const fit = () => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; };
+  fit(); ta.addEventListener('input', fit);
+  ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  const done = commit => { if (commit && ta.value.trim()){ c.text = ta.value.trim(); c.edited = new Date().toISOString(); save(); } renderList(); };
+  ta.onkeydown = ev => { ev.stopPropagation(); if (ev.key==='Enter' && !ev.shiftKey){ ev.preventDefault(); done(true); } if (ev.key==='Escape') done(false); };
+  ta.onblur = () => done(true);
+}
+document.querySelectorAll('.filters [data-f]').forEach(b => b.onclick = () => {
+  filter = b.dataset.f; document.querySelectorAll('.filters [data-f]').forEach(x=>x.classList.toggle('on', x===b)); renderList();
+});
+// one line per note; an annotated note also gets the path of its screenshot (red box / arrow on the frame)
+let srvInfo = {reviews: '', sep: '/', os: ''};
+let srvOld = false;
+function showOldSrv(){
+  if (document.querySelector('.oldsrv')) return;
+  const d = document.createElement('div'); d.className = 'oldsrv';
+  d.innerHTML = '<b>Restart Video Review</b> to finish the update: close its small black window, then open it again. Until then annotated frames can\'t be saved and change markers may not show.';
+  $('#vpend').before(d);
+}
+fetch('/api/info').then(r => { if (r.status === 404){ srvOld = true; showOldSrv(); return null; } return r.ok ? r.json() : null; }).then(j => { if (j) srvInfo = j; }).catch(() => {});
+const shotPath = c => c.shot ? (srvInfo.reviews ? srvInfo.reviews + srvInfo.sep + c.shot.split('/').join(srvInfo.sep) : c.shot) : '';
+function noteLine(c, fps){
+  let s2 = `${tc(c.in, fps)}${c.out!=null?' to '+tc(c.out, fps):''}  ${c.text}`;
+  if (c.shot) s2 += `\n    [screenshot: ${shotPath(c)}]`;
+  return s2;
+}
+function shotHint(list){
+  if (!list.some(c => c.shot)) return '';
+  return `\n(Notes with [screenshot: ...] have a frame with red boxes/arrows marking what I mean, saved at that path.)`;
+}
+function notesText(name, list, fps){ return `Notes on ${name}\n` + list.map(c => noteLine(c, fps)).join('\n') + shotHint(list); }
+async function copyNotes(list, btn){
+  if (!rv || !list.length) return;
+  const txt = notesText(cur.name, list.slice().sort((a, b) => a.in - b.in));
+  let ok = true;
+  try { await navigator.clipboard.writeText(txt); }
+  catch(e){ try { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch(e2){ ok = false; } }
+  clearTimeout(btn._t);
+  btn.classList.remove('copied', 'copyfail'); void btn.offsetWidth;
+  btn.classList.add(ok ? 'copied' : 'copyfail');
+  btn.innerHTML = ok ? `<svg viewBox="0 0 12 12" fill="none"><path d="M2.2 6.4l2.4 2.4 5.2-5.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Copied ${list.length}` : 'Copy failed';
+  btn._t = setTimeout(() => { btn.classList.remove('copied', 'copyfail'); updCopyLabel(); }, 1800);
+}
+$('#copy').onclick = async () => {
+  if (!rv) return;
+  if (noteSel.size) return copyNotes(rv.comments.filter(c => noteSel.has(c.id)), $('#copy'));
+  const txt = notesText(cur.name, rv.comments.filter(c=>!c.resolved));
+  const btn = $('#copy'), n = rv.comments.filter(c=>!c.resolved).length;
+  let ok = true;
+  try { await navigator.clipboard.writeText(txt); }
+  catch(e){ try { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch(e2){ ok = false; } }
+  clearTimeout(btn._t);
+  btn.classList.remove('copied', 'copyfail'); void btn.offsetWidth;
+  btn.classList.add(ok ? 'copied' : 'copyfail');
+  btn.innerHTML = ok ? `<svg viewBox="0 0 12 12" fill="none"><path d="M2.2 6.4l2.4 2.4 5.2-5.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Copied ${n}` : 'Copy failed';
+  btn._t = setTimeout(() => { btn.classList.remove('copied', 'copyfail'); updCopyLabel(); }, 1800);
+};
+
+// composer
+function renderLabel(){
+  const a = inPt ?? v.currentTime, b = outPt;
+  $('#clbl').textContent = '@ ' + tc(a) + (b!=null ? '  to  ' + tc(b) : (inPt!=null ? '  (in point set, press O for out)' : ''));
+  $('#clr').style.display = (inPt!=null || outPt!=null) ? '' : 'none';
+  const d = v.duration, s = $('#sel');
+  if (d && inPt!=null){ const e = outPt ?? v.currentTime; const lo=Math.min(inPt,e), hi=Math.max(inPt,e);
+    s.style.display='block'; s.style.left = lo/d*100+'%'; s.style.width = Math.max(.2,(hi-lo)/d*100)+'%'; }
+  else s.style.display='none';
+}
+function clearRange(){ inPt = outPt = null; renderLabel(); }
+function cancelNote(){ $('#txt').value = ''; clearRange(); $('#txt').blur(); if (ann.on) exitDraw(false); maybeRecollapse(); }
+$('#clr').onclick = cancelNote;
+$('#txt').onfocus = () => { v.pause(); };
+$('#txt').onkeydown = e => {
+  e.stopPropagation();
+  if (e.key === 'Escape'){ cancelNote(); return; }
+  if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); post(); }
+};
+function addNote(text){
+  const drawn = ann.shapes.length ? ann.shapes.map(x => ({...x})) : null;
+  let a = inPt ?? (drawn ? ann.t : v.currentTime), b = outPt;
+  if (b != null && b < a) [a, b] = [b, a];
+  const c = { id: Math.random().toString(16).slice(2,10), in: +a.toFixed(3), out: b!=null ? +b.toFixed(3) : null,
+    text, author: 'Me', created: new Date().toISOString(), resolved: false, replies: [] };
+  if (drawn){ c.draw = drawn; c.drawAt = +ann.t.toFixed(3); }
+  rv.comments.push(c);
+  if (drawn){ exitDraw(false); saveShot(c); }
+  clearRange(); renderAll(); save(); toast('Note added at '+tc(a));
+  return a;
+}
+function post(){
+  const text = $('#txt').value.trim(); if (!text || !rv) return;
+  addNote(text); $('#txt').value = '';
+  if (autoOpened){ $('#txt').blur(); maybeRecollapse(); }
+}
+// one-key quick notes: 1, 2, 3... always follow the buttons left to right. Uses the I/O range if one is set.
+// Visitors can change them with the Edit button; their set is kept in this browser.
+const QUICK_MAX = 9;
+const QUICK_DEFAULT = [
+  {label: 'Stray', text: 'Stray'}, {label: 'Shorten pause', text: 'Shorten pause'}, {label: 'Remove', text: 'Remove'}, {label: 'VO is cut off', text: 'VO is cut off'},
+  {label: 'Flash', text: 'Flash: something flashes on screen here. Check for a stray frame at the start or end of a cut (trim it), or a jump cut inside the source clip that leaves a scene on screen too briefly (use a section of the clip without the jump cut, or swap the clip).'},
+  {label: 'Words cut off', text: 'Words cut off: the start or end of the voice here (the voiceover or the clip audio) gets clipped or fades out too early, so part of a word is lost. Extend the cut or move the fade so every word is fully heard, then fade out after the last word ends.'}];
+function cleanQuick(a){
+  if (!Array.isArray(a)) return null;
+  return a.slice(0, QUICK_MAX).map(q => q && typeof q === 'object' ? {label: String(q.label || '').trim().slice(0, 40), text: String(q.text || '').trim().slice(0, 1000)} : {label: '', text: ''})
+    .filter(q => q.label || q.text).map(q => ({label: q.label || q.text.slice(0, 24), text: q.text || q.label}));
+}
+function loadQuick(){ try { return cleanQuick(JSON.parse(localStorage.getItem('vr_quick') || 'null')); } catch(e){ return null; } }
+let QUICK = loadQuick() || QUICK_DEFAULT;
+function renderQuick(){
+  $('#quick').innerHTML = QUICK.map((q, i) => `<button data-q="${i}" title="${esc(q.text)} (${i+1})"><kbd>${i+1}</kbd>${esc(q.label)}</button>`).join('')
+    + '<button data-qedit="1" class="qedit" title="Change what these buttons and number keys say">&#9998; Edit</button>';
+}
+renderQuick();
+window.addEventListener('storage', e => { if (e.key === 'vr_quick'){ QUICK = loadQuick() || QUICK_DEFAULT; renderQuick(); } });
+function quickNote(i){
+  const q = QUICK[i]; if (!q) return;
+  if (!rv || !cur) return bubble('Open a video first', true);
+  const a = addNote(q.text); if (a == null) return;
+  bubble(`${q.label} @ ${tc(a)}`);
+  const b = document.querySelector(`#quick [data-q="${i}"]`);
+  if (b){ b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('hit'), 900); }
+}
+$('#quick').onclick = e => { if (e.target.closest('[data-qedit]')) return openQuickEdit(); const b = e.target.closest('[data-q]'); if (b) quickNote(+b.dataset.q); };
+// the editor
+const qed = document.createElement('div'); qed.className = 'modal'; qed.id = 'qed'; qed.setAttribute('role', 'dialog'); qed.setAttribute('aria-modal', 'true'); qed.setAttribute('aria-label', 'Edit quick notes');
+qed.innerHTML = `<div class="box"><p><b>Edit quick notes</b></p><div class="sub">One key posts the whole note at the current time. The number is the key, and it follows the order here.</div><div class="qrows" id="qrows"></div>
+  <button id="qAdd">+ Add a quick note</button><div class="acts"><button id="qReset">Back to the originals</button><span class="grow"></span><button id="qCancel">Cancel</button><button id="qSave" class="primary">Save</button></div></div>`;
+document.body.appendChild(qed);
+let qDraft = [];
+function drawQuickRows(focus){
+  $('#qrows').innerHTML = qDraft.map((q, i) => `<div class="qrow" data-i="${i}"><kbd>${i+1}</kbd><input data-k="label" maxlength="40" placeholder="Button" aria-label="Button ${i+1}" value="${esc(q.label)}"><textarea data-k="text" rows="2" maxlength="1000" placeholder="The note it posts (leave empty to use the button name)" aria-label="Note ${i+1}">${esc(q.text === q.label ? '' : q.text)}</textarea><span class="qbtns"><button data-m="up" title="Move up"${i ? '' : ' disabled'}>&#8593;</button><button data-m="down" title="Move down"${i < qDraft.length - 1 ? '' : ' disabled'}>&#8595;</button><button data-m="del" title="Remove">&#10005;</button></span></div>`).join('') || '<div class="sub" style="padding:10px 0">No quick notes yet.</div>';
+  $('#qAdd').style.display = qDraft.length >= QUICK_MAX ? 'none' : '';
+  if (focus != null){ const el = document.querySelector(`.qrow[data-i="${focus}"] input`); if (el) el.focus(); }
+}
+function openQuickEdit(){
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  v.pause(); qDraft = QUICK.map(q => ({...q})); drawQuickRows(); qed.style.display = 'flex';
+}
+const closeQuickEdit = () => { qed.style.display = 'none'; };
+$('#qrows').addEventListener('input', e => {
+  const row = e.target.closest('.qrow'), k = e.target.dataset.k; if (!row || !k) return; const q = qDraft[+row.dataset.i];
+  if (k === 'label' && q.text === q.label) q.text = '';      // the note was just the button name: keep it following
+  q[k] = e.target.value;
+});
+$('#qrows').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b) return; const i = +b.closest('.qrow').dataset.i, j = b.dataset.m === 'up' ? i - 1 : i + 1;
+  if (b.dataset.m === 'del') qDraft.splice(i, 1); else if (qDraft[j]) [qDraft[i], qDraft[j]] = [qDraft[j], qDraft[i]];
+  drawQuickRows();
+});
+$('#qAdd').onclick = () => { qDraft.push({label: '', text: ''}); drawQuickRows(qDraft.length - 1); };
+$('#qReset').onclick = () => { qDraft = QUICK_DEFAULT.map(q => ({...q})); drawQuickRows(); };
+$('#qCancel').onclick = closeQuickEdit;
+$('#qSave').onclick = () => {
+  QUICK = cleanQuick(qDraft); let ok = true; try { localStorage.setItem('vr_quick', JSON.stringify(QUICK)); } catch(e){ ok = false; }
+  renderQuick(); closeQuickEdit(); toast(ok ? 'Quick notes saved' : "Saved for now, but this browser won't remember them");
+};
+qed.addEventListener('mousedown', e => { if (e.target === qed) closeQuickEdit(); });
+document.addEventListener('keydown', e => {   // while the editor is open, keys belong to it
+  if (qed.style.display !== 'flex') return;
+  if (e.key === 'Escape'){ e.preventDefault(); closeQuickEdit(); }
+  e.stopImmediatePropagation();
+}, true);
+// ---- annotations: draw a red box or arrow on the frame, attached to the next note you post ----
+const ann = {on: false, tool: 'rect', shapes: [], cur: null, t: 0};
+const annCv = $('#ann'), annCtx = annCv.getContext('2d');
+const RED = '#ff3b30';
+function vidRect(){   // where the picture actually sits inside the stage (the video is letterboxed with object-fit: contain)
+  const st = $('#stage').getBoundingClientRect(), vr = v.getBoundingClientRect();
+  const vw = v.videoWidth || 16, vh = v.videoHeight || 9, sc = Math.min(vr.width / vw, vr.height / vh);
+  const w = vw * sc, h = vh * sc;
+  return {x: vr.left - st.left + (vr.width - w) / 2, y: vr.top - st.top + (vr.height - h) / 2, w, h};
+}
+function drawShapes(g, shapes, W, H, scale){
+  const lw = Math.max(3, W * 0.0035) * (scale || 1);
+  g.save(); g.strokeStyle = RED; g.fillStyle = RED; g.lineWidth = lw; g.lineJoin = 'round'; g.lineCap = 'round';
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = lw * 1.5;
+  for (const sh of shapes){
+    if (sh.t === 'rect'){ g.strokeRect(sh.x * W, sh.y * H, sh.w * W, sh.h * H); }
+    else if (sh.t === 'arrow'){
+      const x1 = sh.x1 * W, y1 = sh.y1 * H, x2 = sh.x2 * W, y2 = sh.y2 * H;
+      const ang = Math.atan2(y2 - y1, x2 - x1), hl = Math.max(lw * 4.5, Math.min(W * 0.03, Math.hypot(x2 - x1, y2 - y1) * 0.45));
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2 - Math.cos(ang) * hl * 0.6, y2 - Math.sin(ang) * hl * 0.6); g.stroke();
+      g.beginPath(); g.moveTo(x2, y2);
+      g.lineTo(x2 - hl * Math.cos(ang - 0.45), y2 - hl * Math.sin(ang - 0.45));
+      g.lineTo(x2 - hl * Math.cos(ang + 0.45), y2 - hl * Math.sin(ang + 0.45)); g.closePath(); g.fill();
+    }
+  }
+  g.restore();
+}
+function savedShapesHere(){   // annotations of notes pinned to the frame on screen
+  if (!rv || !v.duration) return [];
+  const t = v.currentTime, half = 0.75 / (fpsVal() || 24);
+  return rv.comments.filter(c => c.draw && c.draw.length && Math.abs((c.drawAt ?? c.in) - t) < half).flatMap(c => c.draw);
+}
+function paintAnn(){
+  if (!cur || !v.videoWidth){ annCv.style.display = 'none'; return; }
+  const r = vidRect(), dpr = devicePixelRatio || 1;
+  annCv.style.display = ''; annCv.style.left = r.x + 'px'; annCv.style.top = r.y + 'px';
+  annCv.style.width = r.w + 'px'; annCv.style.height = r.h + 'px';
+  const W = Math.round(r.w * dpr), H = Math.round(r.h * dpr);
+  if (annCv.width !== W || annCv.height !== H){ annCv.width = W; annCv.height = H; }
+  annCtx.clearRect(0, 0, W, H);
+  const list = ann.on ? ann.shapes.concat(ann.cur ? [ann.cur] : []) : savedShapesHere();
+  if (list.length) drawShapes(annCtx, list, W, H, 1);
+}
+['seeked', 'timeupdate', 'loadedmetadata', 'emptied'].forEach(ev => v.addEventListener(ev, paintAnn));
+window.addEventListener('resize', paintAnn); document.addEventListener('fullscreenchange', () => setTimeout(paintAnn, 80));
+function setTool(t){ ann.tool = t; document.querySelectorAll('#anntb [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); }
+function noteBox(){ return (isFs() && fsEl.classList.contains('fs-min')) ? $('#fsTxt') : $('#txt'); }
+function enterDraw(){
+  if (!cur || !v.videoWidth) return bubble('Open a video first', true);
+  if (rec) return bubble('Stop the voice recording first', true);
+  v.pause(); ann.on = true; ann.shapes = []; ann.cur = null; ann.t = v.currentTime;
+  $('#stage').classList.add('drawing'); $('#drawBtn').classList.add('on');
+  $('#annhint').textContent = 'Drag on the frame to draw. Then type the note and press Enter. Esc cancels.';
+  paintAnn(); if (typeof wake === 'function') wake();
+}
+function exitDraw(keep){
+  ann.on = false; ann.cur = null; if (!keep) ann.shapes = [];
+  $('#stage').classList.remove('drawing'); $('#drawBtn').classList.remove('on');
+  if (keep && ann.shapes.length){   // keep the drawing pending for the next note
+    ann.on = true; $('#stage').classList.add('drawing'); $('#drawBtn').classList.add('on');
+  }
+  paintAnn();
+}
+$('#drawBtn').onclick = () => ann.on ? exitDraw(false) : enterDraw();
+$('#anntb').addEventListener('pointerdown', e => e.preventDefault());   // keep focus in the note box
+$('#anntb').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tool) setTool(b.dataset.tool);
+  if (b.dataset.act === 'undo'){ ann.shapes.pop(); paintAnn(); }
+  if (b.dataset.act === 'clear'){ ann.shapes = []; paintAnn(); }
+};
+const annPt = e => { const r = annCv.getBoundingClientRect(); return {x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))}; };
+annCv.addEventListener('pointerdown', e => {
+  if (!ann.on || e.button !== 0) return;
+  e.preventDefault(); annCv.setPointerCapture(e.pointerId);
+  if (Math.abs(v.currentTime - ann.t) > 0.02 && !ann.shapes.length) ann.t = v.currentTime;
+  const p = annPt(e); ann.start = p;
+  ann.cur = ann.tool === 'rect' ? {t: 'rect', x: p.x, y: p.y, w: 0, h: 0} : {t: 'arrow', x1: p.x, y1: p.y, x2: p.x, y2: p.y};
+  paintAnn();
+});
+annCv.addEventListener('pointermove', e => {
+  if (!ann.on || !ann.cur) return;
+  const p = annPt(e), s0 = ann.start;
+  if (ann.cur.t === 'rect') Object.assign(ann.cur, {x: Math.min(s0.x, p.x), y: Math.min(s0.y, p.y), w: Math.abs(p.x - s0.x), h: Math.abs(p.y - s0.y)});
+  else Object.assign(ann.cur, {x2: p.x, y2: p.y});
+  paintAnn();
+});
+annCv.addEventListener('pointerup', () => {
+  if (!ann.cur) return;
+  const c = ann.cur; ann.cur = null;
+  const big = c.t === 'rect' ? (c.w > 0.008 && c.h > 0.008) : Math.hypot(c.x2 - c.x1, c.y2 - c.y1) > 0.015;
+  if (big){ ann.shapes.push(c); $('#annhint').textContent = 'Now type the note and press Enter (or a number key for a quick note). Draw more, or Esc to cancel.'; }
+  paintAnn();
+  const box = noteBox(); if (box === $('#txt')) openComposer(); else box.focus();
+});
+document.addEventListener('keydown', e => {   // Cmd/Ctrl+Z undoes the last shape while drawing
+  if (ann.on && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); ann.shapes.pop(); paintAnn(); }
+}, true);
+// save the annotated frame as a small JPEG next to the notes (reviews/shots), so whoever reads the notes can open it
+const shotBusy = new Set();
+async function saveShot(c){
+  if (shotBusy.has(c.id)) return;
+  shotBusy.add(c.id); renderList();
+  try {
+    if (Math.abs(v.currentTime - c.drawAt) > 0.02){ v.currentTime = c.drawAt; await new Promise(r => v.addEventListener('seeked', r, {once: true})); }
+    const vw = v.videoWidth, vh = v.videoHeight, sc = Math.min(1, 1600 / vw);
+    const W = Math.round(vw * sc), H = Math.round(vh * sc);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'); g.drawImage(v, 0, 0, W, H);
+    drawShapes(g, c.draw, W, H, 1);
+    const label = tc(c.drawAt), fs = Math.max(14, Math.round(H * 0.024)), pad = Math.round(fs * 0.45);
+    g.font = `500 ${fs}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`; g.textBaseline = 'top';
+    const lines = [label, cur.name], tw = Math.max(...lines.map(t => g.measureText(t).width));
+    g.fillStyle = 'rgba(0,0,0,0.75)'; g.fillRect(pad, pad, Math.min(W - pad * 2, tw + pad * 2), fs * 2.6 + pad);
+    g.fillStyle = '#fff'; lines.forEach((t, i) => g.fillText(t, pad * 2, pad * 1.5 + i * fs * 1.3, W - pad * 4));
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8));
+    const name = `${cur.name.replace(/\.[^.]+$/, '')}_${label.replace(/:/g, '-')}_${c.id}`;
+    const res = await fetch(`/api/shot?id=${encodeURIComponent(cur.id)}&name=${encodeURIComponent(name)}`, {method: 'POST', body: blob});
+    if (res.status === 404){ srvOld = true; showOldSrv(); throw new Error('old server'); }
+    if (!res.ok) throw new Error(await res.text());
+    const j = await res.json();
+    c.shot = j.file; save();
+  } catch(e){ toast(srvOld ? 'Restart Video Review to save annotated frames' : 'Could not save the annotated frame'); }
+  shotBusy.delete(c.id); renderList();
+}
+// fullscreen note box in the control bar
+const fsTxt = $('#fsTxt');
+fsTxt.onfocus = () => { v.pause(); wake(); };
+fsTxt.onblur = () => wake();
+fsTxt.onkeydown = e => {
+  e.stopPropagation();
+  if (e.key === 'Escape'){ e.preventDefault(); fsTxt.value = ''; clearRange(); fsTxt.blur(); if (ann.on) exitDraw(false); return; }
+  if (e.key === 'Enter' && !e.shiftKey){
+    e.preventDefault();
+    const text = fsTxt.value.trim(); if (!text || !rv) return;
+    const a = addNote(text); fsTxt.value = '';
+    bubble('Note added at ' + tc(a));
+  }
+};
+// go to a typed or pasted timecode
+const goTc = $('#goTc');
+function goTo(text){
+  if (!cur || !v.duration){ bubble('Open a video first', true); return false; }
+  const r = parseTimecode(text);
+  const fail = msg => { bubble(msg, true); goTc.classList.remove('bad'); void goTc.offsetWidth; goTc.classList.add('bad'); return false; };
+  if (!r) return fail('Type a timecode like 20:03, 00:20:03 or 00:20:03:05');
+  if (r.bad) return fail(r.bad + ' is not a valid timecode');
+  if (r.t > v.duration) return fail(r.raw + ' is past the end (' + tc(v.duration) + ')');
+  v.pause(); v.currentTime = r.t; bubble('Jumped to ' + tc(r.t)); return true;
+}
+goTc.onkeydown = e => {
+  e.stopPropagation();
+  if (e.key === 'Escape'){ e.preventDefault(); goTc.value = ''; goTc.blur(); return; }
+  if (e.key === 'Enter'){ e.preventDefault(); if (goTo(goTc.value)){ goTc.value = ''; goTc.blur(); } }
+};
+goTc.addEventListener('paste', e => {
+  const text = (e.clipboardData || window.clipboardData).getData('text');
+  if (parseTimecode(text)?.t != null){ e.preventDefault(); if (goTo(text)){ goTc.value = ''; goTc.blur(); } }
+});
+goTc.onfocus = () => wake();
+goTc.onblur = () => { goTc.classList.remove('bad'); wake(); };
+
+// transport
+const bar = $('#bar');
+function tick(){
+  const d = v.duration || 0, t = scrub ? scrub.shown : (v.currentTime || 0);
+  $('#prog').style.width = d ? t/d*100+'%' : 0;
+  $('#dot').style.left = d ? t/d*100+'%' : 0;
+  if (v.buffered.length && d) $('#buf').style.width = v.buffered.end(v.buffered.length-1)/d*100+'%';
+  $('#tc').innerHTML = `${tc(t)} <small>/ ${tc(d)}</small>`;
+  $('#play').textContent = v.paused ? 'Play' : 'Pause';
+}
+v.ontimeupdate = () => { tick(); if (inPt==null) renderLabel(); else if (outPt==null) renderLabel();
+  const n = document.querySelectorAll('.c'); if (n.length && !v.paused && (Date.now() - (v._lr||0) > 400)){ v._lr = Date.now(); renderList(); } };
+v.onplay = v.onpause = v.onprogress = tick;
+v.onseeked = () => { tick(); renderLabel(); renderList(); };
+const posToTime = e => { const r = bar.getBoundingClientRect(); return Math.min(1, Math.max(0,(e.clientX-r.left)/r.width)) * (v.duration||0); };
+// smooth scrubbing: the playhead follows the mouse instantly, and seeks are chained so the
+// decoder always works on the newest position instead of a backlog of stale ones
+let drag = false, scrub = null;
+const snapFrame = t => { const f = fpsVal(); return Math.min(v.duration || 0, Math.max(0, (Math.round(t * f) + 0.01) / f)); };
+// big files (4K, high bitrate, keyframes seconds apart) can't decode an exact frame fast enough to follow
+// the mouse. For those, the preview shows the nearest keyframe while dragging (instant to decode), and the
+// exact frame is loaded when you let go. "heavy" switches on for >1440p video or when seeks turn out slow.
+let kf = [], heavy = false;
+async function loadKeyframes(id){
+  kf = []; heavy = false;
+  try { const r = await (await fetch('/api/keyframes?id=' + encodeURIComponent(id))).json(); if (cur && cur.id === id) kf = r.keyframes || []; } catch(e){}
+}
+v.addEventListener('loadedmetadata', () => { if (v.videoWidth * v.videoHeight > 2560 * 1440) heavy = true; });
+function nearestKf(t){
+  if (!kf.length) return t;
+  let lo = 0, hi = kf.length - 1;
+  while (lo < hi){ const mid = (lo + hi) >> 1; if (kf[mid] < t) lo = mid + 1; else hi = mid; }
+  const a = kf[Math.max(0, lo - 1)], b2 = kf[lo];
+  return Math.abs(a - t) <= Math.abs(b2 - t) ? a : b2;
+}
+function scrubTo(t){
+  t = snapFrame(t); scrub.shown = t; tick();
+  const seekT = heavy && kf.length > 1 ? nearestKf(t) + 0.001 : t;
+  if (Math.abs(seekT - scrub.last) < 1e-4 || Math.abs(seekT - (scrub.target ?? -1)) < 1e-4) return;
+  scrub.target = seekT; if (!scrub.seeking) scrubSeek();
+}
+function scrubSeek(){
+  if (!scrub || scrub.target == null) return;
+  scrub.seeking = true; scrub.last = scrub.target; scrub.target = null; scrub.t0 = performance.now();
+  v.currentTime = scrub.last;
+  // only a safety net for a seek that never reports back; big files can legitimately take a few seconds
+  clearTimeout(scrub.guard); scrub.guard = setTimeout(() => { if (scrub){ scrub.seeking = false; scrubSeek(); } }, 4000);
+}
+v.addEventListener('seeked', () => {
+  if (!scrub) return;
+  clearTimeout(scrub.guard); scrub.seeking = false;
+  if (!heavy && performance.now() - scrub.t0 > 300) heavy = true;   // this file seeks slowly: switch to keyframe preview
+  requestAnimationFrame(scrubSeek);
+});
+bar.addEventListener('pointerdown', e => {
+  const cg = e.target.closest && e.target.closest('.cg');
+  if (cg && e.button === 0){ e.preventDefault(); e.stopPropagation(); hideMtip(); const c = chg[+cg.dataset.ci]; if (c){ v.currentTime = c.t; markChgSeen(c); bubble('Change ' + (+cg.dataset.ci + 1) + '/' + chg.length + ': ' + (c.label || '')); } return; }
+  const mk = e.target.closest && e.target.closest('.mk');
+  if (mk && e.button === 0){ e.preventDefault(); e.stopPropagation(); hideMtip(); gotoNote(mk.dataset.id); return; }
+  if (!v.duration || e.button !== 0) return;
+  e.preventDefault(); bar.setPointerCapture(e.pointerId);
+  drag = true; scrub = {wasPlaying: !v.paused, shown: v.currentTime, last: -1, target: null, seeking: false};
+  v.pause(); scrubTo(posToTime(e));
+});
+bar.addEventListener('pointermove', e => { if (scrub) scrubTo(posToTime(e)); });
+const endScrub = () => {
+  if (!scrub) return;
+  const s = scrub; drag = false;
+  const finish = () => { scrub = null; tick(); renderLabel(); renderList(); if (s.wasPlaying) v.play(); };
+  const exact = () => {   // the preview may be a nearby keyframe: land on the exact frame you let go on
+    if (Math.abs(v.currentTime - s.shown) < 0.5 / (fpsVal() || 24)) return finish();
+    s.target = s.shown; s.seeking = false; scrubSeek();
+    const w2 = () => (scrub && (scrub.seeking || scrub.target != null)) ? setTimeout(w2, 30) : finish(); w2();
+  };
+  if (s.target != null || s.seeking){ const wait = () => (scrub && (scrub.seeking || scrub.target != null)) ? setTimeout(wait, 30) : exact(); wait(); }
+  else exact();
+};
+bar.addEventListener('pointerup', endScrub);
+bar.addEventListener('pointercancel', endScrub);
+window.addEventListener('mousemove', e => {
+  const r = bar.getBoundingClientRect(), h = $('#htc');
+  if (e.clientY >= r.top-6 && e.clientY <= r.bottom && e.clientX>=r.left && e.clientX<=r.right && v.duration){
+    h.style.display='block'; h.style.left = (e.clientX-r.left)+'px'; h.textContent = tc(posToTime(e));
+  } else h.style.display='none';
+});
+// timeline note markers: hover previews the note; click (on purpose) jumps to it in the notes panel.
+// This is the ONLY action that scrolls the notes panel.
+const mtip = document.createElement('div'); mtip.className = 'mtip'; document.body.appendChild(mtip);
+function hideMtip(){ mtip.classList.remove('on'); document.querySelectorAll('.mk.hot').forEach(x => x.classList.remove('hot')); }
+bar.addEventListener('mouseover', e => {
+  const mk = e.target.closest('.mk'); if (!mk || drag){ return; }
+  const c = rv && rv.comments.find(x => x.id === mk.dataset.id); if (!c) return;
+  const txt = (c.text || '').length > 280 ? c.text.slice(0, 280).trimEnd() + '…' : (c.text || '');
+  mtip.innerHTML = `<span class="w">${tc(c.in)}${c.out!=null?' &rarr; '+tc(c.out):''}${c.resolved?'<i>&#10003; resolved</i>':''}</span>${esc(txt)}<span class="h">Click to open this note</span>`;
+  const r = mk.getBoundingClientRect();
+  mtip.style.left = Math.min(innerWidth - 180, Math.max(180, r.left + r.width/2)) + 'px';
+  mtip.classList.add('on');
+  mtip.style.top = (r.top - mtip.offsetHeight - 10) + 'px';
+  $('#htc').style.visibility = 'hidden';
+});
+bar.addEventListener('mouseover', e => {
+  const cg = e.target.closest('.cg'); if (!cg || drag) return;
+  const c = chg[+cg.dataset.ci]; if (!c) return;
+  mtip.innerHTML = `<span class="cw">CHANGE ${+cg.dataset.ci + 1}/${chg.length} &middot; ${tc(c.t)}${c.note ? ' &middot; note ' + esc(c.note) : ''}</span>${esc(c.label || '')}<span class="h">Click to jump here &middot; , / . previous / next change</span>`;
+  const r = cg.getBoundingClientRect();
+  mtip.style.left = Math.min(innerWidth - 180, Math.max(180, r.left + r.width/2)) + 'px';
+  mtip.classList.add('on'); mtip.style.top = (r.top - mtip.offsetHeight - 10) + 'px';
+  $('#htc').style.visibility = 'hidden';
+});
+bar.addEventListener('mouseout', e => {
+  const cg = e.target.closest('.cg'); if (cg && !(e.relatedTarget && cg.contains(e.relatedTarget))){ hideMtip(); $('#htc').style.visibility = ''; }
+});
+bar.addEventListener('mouseout', e => {
+  const mk = e.target.closest('.mk'); if (!mk || (e.relatedTarget && mk.contains(e.relatedTarget))) return;
+  hideMtip(); $('#htc').style.visibility = '';
+});
+async function gotoNote(id){
+  const c = rv && rv.comments.find(x => x.id === id); if (!c) return;
+  if (isFs()){ try { await document.exitFullscreen(); } catch(e){} }
+  // make sure the notes panel is visible and the note isn't filtered out
+  if (isNarrow()) drawerOpen = true;
+  else if (notesUserHidden){ notesUserHidden = false; try { localStorage.setItem('vr_notes_hidden', '0'); } catch(e){} }
+  if (!(filter === 'all' || (filter === 'open' ? !c.resolved : c.resolved))){
+    filter = 'all'; document.querySelectorAll('.filters [data-f]').forEach(x => x.classList.toggle('on', x.dataset.f === 'all'));
+  }
+  focusNote = {id, at: Date.now()}; clearTimeout(focusT);
+  focusT = setTimeout(() => { focusNote = null; renderList(); }, 3100);
+  v.currentTime = c.in;
+  renderList();
+  requestAnimationFrame(() => {
+    const el = [...document.querySelectorAll('#list .c')].find(x => x.dataset.id === id), list = $('#list');
+    if (!el) return;
+    const er = el.getBoundingClientRect(), lr = list.getBoundingClientRect();
+    const top = list.scrollTop + (er.top - lr.top) - (list.clientHeight - er.height) / 2;
+    list.scrollTo({top: Math.max(0, top), behavior: 'smooth'});
+  });
+}
+$('#play').onclick = () => v.paused ? v.play() : v.pause();
+$('#tc').onclick = async () => {
+  const t = tc(v.currentTime);
+  try { await navigator.clipboard.writeText(t); }
+  catch(e){ const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  bubble('Copied ' + t);
+};
+const ICON_OK = '<svg viewBox="0 0 12 12" fill="none"><path d="M2.2 6.4l2.4 2.4 5.2-5.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_WARN = '<svg viewBox="0 0 12 12" fill="none"><path d="M6 2.5v4.2M6 9.2v.1" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg>';
+function bubble(text, warn){
+  const el = $('#tc'), bub = $('#copybub');
+  el.classList.remove('copied','warned'); void el.offsetWidth; el.classList.add(warn ? 'warned' : 'copied');
+  bub.classList.toggle('warn', !!warn);
+  bub.innerHTML = (warn ? ICON_WARN : ICON_OK) + esc(text);
+  bub.classList.remove('on'); void bub.offsetWidth; bub.classList.add('on');
+  if (typeof wake === 'function') wake();
+}
+
+// paste a timecode (Cmd+V / Ctrl+V) anywhere outside a text box to jump there
+// accepts 00:01:59:23, 00:01:59, 1:59, 1:59.5, and finds the first timecode inside a pasted note line
+function parseTimecode(text){
+  const fps = fpsVal(), str = String(text || '');
+  let m = str.match(/(\d{1,2}):(\d{2}):(\d{2})[:;](\d{1,2})(?!\d)/);
+  if (m){ const [h, mi, se, f] = m.slice(1).map(Number); if (mi > 59 || se > 59 || f >= Math.round(fps)) return {bad: m[0]}; return {t: h*3600 + mi*60 + se + f/fps, raw: m[0]}; }
+  m = str.match(/(\d{1,2}):(\d{2}):(\d{2}(?:\.\d+)?)(?![\d:])/);
+  if (m){ const [h, mi, se] = m.slice(1).map(Number); if (mi > 59 || se >= 60) return {bad: m[0]}; return {t: h*3600 + mi*60 + se, raw: m[0]}; }
+  m = str.match(/(?<![\d:])(\d{1,3}):(\d{2}(?:\.\d+)?)(?![\d:])/);
+  if (m){ const [mi, se] = m.slice(1).map(Number); if (se >= 60) return {bad: m[0]}; return {t: mi*60 + se, raw: m[0]}; }
+  return null;
+}
+if (/Win/.test(navigator.platform)) $('#pasteKey').textContent = 'Ctrl+V';
+document.addEventListener('paste', e => {
+  if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName) || e.target.isContentEditable) return;
+  const text = (e.clipboardData || window.clipboardData).getData('text');
+  e.preventDefault();
+  if (!cur || !v.duration) return bubble('Open a video first', true);
+  const r = parseTimecode(text);
+  if (!r) return bubble('No timecode found in what you pasted', true);
+  if (r.bad) return bubble(r.bad + ' is not a valid timecode', true);
+  if (r.t > v.duration) return bubble(r.raw + ' is past the end (' + tc(v.duration) + ')', true);
+  v.currentTime = r.t;
+  bubble('Jumped to ' + tc(r.t));
+});
+v.onclick = () => v.paused ? v.play() : v.pause();
+// playback speed: the dropdown is the source of truth; re-apply whenever the browser resets it
+function wantRate(){ return +$('#rate').value || 1; }
+function applyRate(){ const r = wantRate(); v.defaultPlaybackRate = r; if (v.playbackRate !== r) v.playbackRate = r; }
+function setRate(r){ $('#rate').value = String(r); try { localStorage.setItem('vr_rate', String(r)); } catch(e){} applyRate(); }
+$('#rate').onchange = () => { setRate(wantRate()); $('#rate').blur(); };
+function stepRate(dir){ const opts = [...$('#rate').options].map(o => +o.value); const i = opts.indexOf(wantRate());
+  const n = opts[Math.min(opts.length-1, Math.max(0, (i < 0 ? opts.indexOf(1) : i) + dir))]; setRate(n); toast('Speed '+n+'x'); }
+$('#rateDown').onclick = () => stepRate(-1);
+$('#rateUp').onclick = () => stepRate(1);
+['loadedmetadata','loadeddata','canplay','play','playing'].forEach(ev => v.addEventListener(ev, applyRate));
+v.addEventListener('ratechange', () => { if (v.playbackRate !== wantRate()) setTimeout(applyRate, 0); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) applyRate(); });
+window.addEventListener('focus', applyRate);
+try { const saved = localStorage.getItem('vr_rate'); if (saved && [...$('#rate').options].some(o => o.value === saved)) $('#rate').value = saved; } catch(e){}
+applyRate();
+// volume: slider + mute button, remembered between sessions
+const VOL_ICON = level => {
+  const waves = level === 0 ? '<path d="M11 6l4 4m0-4l-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
+    : '<path d="M10.5 5.6a3 3 0 0 1 0 4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/>' +
+      (level > 0.5 ? '<path d="M12.3 3.8a5.5 5.5 0 0 1 0 8.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/>' : '');
+  return `<svg viewBox="0 0 16 16"><path d="M2 6h2.5L8 3v10L4.5 10H2z" fill="currentColor"/>${waves}</svg>`;
+};
+function updVol(){
+  const lvl = v.muted ? 0 : v.volume;
+  $('#volBtn').innerHTML = VOL_ICON(lvl); $('#volBtn').title = v.muted || !v.volume ? 'Unmute (M)' : 'Mute (M)';
+  $('#vol').value = lvl;
+  $('#vol').style.background = '';
+  try { localStorage.setItem('vr_vol', JSON.stringify({v: v.volume, m: v.muted})); } catch(e){}
+}
+try { const sv = JSON.parse(localStorage.getItem('vr_vol') || 'null'); if (sv){ v.volume = Math.min(1, Math.max(0, +sv.v || 0)); v.muted = !!sv.m; } } catch(e){}
+$('#vol').oninput = () => { v.volume = +$('#vol').value; v.muted = v.volume === 0; updVol(); };
+$('#vol').onchange = () => $('#vol').blur();
+function toggleMute(){ if (v.muted || v.volume === 0){ v.muted = false; if (v.volume === 0) v.volume = 0.5; } else v.muted = true; updVol(); }
+function nudgeVol(d){ v.muted = false; v.volume = Math.min(1, Math.max(0, Math.round((v.volume + d) * 100) / 100)); updVol(); bubble('Volume ' + Math.round(v.volume * 100) + '%'); }
+$('#volBtn').onclick = toggleMute;
+v.addEventListener('volumechange', updVol);
+updVol();
+$('#fps').onchange = () => { renderAll(); if (rv) save(); $('#fps').blur(); };
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b) b.blur(); });
+// fullscreen the whole player column so the scrub bar, controls and note box stay usable
+const fsEl = document.querySelector('main');
+$('#fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : fsEl.requestFullscreen?.();
+let idleT = null, overCtrl = false, autoOpened = false;
+const isFs = () => document.fullscreenElement === fsEl;
+function setNotes(show){
+  fsEl.classList.toggle('fs-min', !show);
+  $('#notesBtn').innerHTML = show ? 'Notes &#9662;' : 'Notes &#9652;';
+  $('#notesBtn').title = (show ? 'Hide' : 'Show') + ' notes and shortcuts (N)';
+  wake();
+}
+function wake(){
+  fsEl.classList.remove('idle'); clearTimeout(idleT);
+  if (!isFs() || !fsEl.classList.contains('fs-min')) return;
+  // while recording a voice note, hide even when paused or with the mouse parked on the controls
+  idleT = setTimeout(() => { const typing = document.activeElement && ['fsTxt','goTc'].includes(document.activeElement.id);
+    if (!typing && (rec || !v.paused) && (rec || !overCtrl) && !drag) fsEl.classList.add('idle'); }, 2500);
+}
+document.addEventListener('fullscreenchange', () => {
+  hideMtip();
+  const on = isFs();
+  $('#fs').title = on ? 'Exit fullscreen (F)' : 'Fullscreen (F)';
+  // overlays must live inside the fullscreen element to be visible
+  ['#toast','#modal','#ctx'].forEach(sel => (on ? fsEl : document.body).appendChild($(sel)));
+  if (on) setNotes(false); else { fsEl.classList.remove('fs-min','idle'); clearTimeout(idleT); autoOpened = false; }
+});
+$('#notesBtn').onclick = () => { autoOpened = false; setNotes(fsEl.classList.contains('fs-min')); };
+['mousemove','mousedown','wheel','touchstart'].forEach(ev => fsEl.addEventListener(ev, wake, {passive:true}));
+// hiding the controls makes the browser fire mouseleave/mouseenter under a still cursor: ignore those
+$('.ctrl').addEventListener('mouseenter', () => { overCtrl = true; if (!fsEl.classList.contains('idle')) wake(); });
+$('.ctrl').addEventListener('mouseleave', () => { overCtrl = false; if (!fsEl.classList.contains('idle')) wake(); });
+v.addEventListener('play', wake); v.addEventListener('pause', wake);
+// open the note box from minimized fullscreen; collapse it again when done
+function openComposer(){
+  if (isFs() && fsEl.classList.contains('fs-min')){ autoOpened = true; setNotes(true); }
+  $('#txt').focus();
+}
+function maybeRecollapse(){ if (autoOpened && isFs()){ autoOpened = false; setNotes(false); } }
+
+const step = s => { v.pause(); v.currentTime = Math.min(v.duration||0, Math.max(0, v.currentTime + s)); };
+function jumpNote(dir){
+  if (!rv || !rv.comments.length) return;
+  const t = v.currentTime, cs = rv.comments.map(c=>c.in).sort((a,b)=>a-b);
+  const n = dir > 0 ? cs.find(x => x > t + .05) : [...cs].reverse().find(x => x < t - .05);
+  if (n != null){ v.pause(); v.currentTime = n; }
+}
+document.addEventListener('keydown', e => {
+  if ($('#modal').style.display === 'flex'){ if (e.key === 'Escape') closeModal(); return; }
+  if (e.key === 'Escape' && $('#ctx').style.display === 'block'){ hideCtx(); return; }
+  if (e.key === 'Escape' && ann.on){ exitDraw(false); return; }
+  if (e.key === 'Escape' && noteSel.size){ clearNoteSel(); return; }
+  if (e.key === 'Escape' && sel.size >= 2){ clearSel(); return; }
+  if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName) || e.metaKey || e.ctrlKey) return;
+  const k = e.key.toLowerCase(), fr = 1/fpsVal();
+  if (k === ' ' || k === 'k'){ e.preventDefault(); v.paused ? v.play() : v.pause(); }
+  else if (k === 'arrowleft'){ e.preventDefault(); step(e.shiftKey ? -1 : -fr); }
+  else if (k === 'arrowright'){ e.preventDefault(); step(e.shiftKey ? 1 : fr); }
+  else if (k === 'j') step(-5);
+  else if (k === 'l') step(5);
+  else if (k === 'i'){ inPt = v.currentTime; outPt = null; renderLabel(); toast('In '+tc(inPt)); }
+  else if (k === 'o'){ if (inPt==null) inPt = 0; outPt = v.currentTime; renderLabel(); toast('Out '+tc(outPt)); }
+  else if (k === 'escape') cancelNote();
+  else if (k === 'r'){ e.preventDefault(); toggleVoice(); }
+  else if (k === 'c' || k === 'enter'){ e.preventDefault(); if (isFs() && fsEl.classList.contains('fs-min')){ wake(); fsTxt.focus(); } else openComposer(); }
+  else if (k >= '1' && k <= '9' && k.length === 1){ e.preventDefault(); quickNote(+k - 1); }
+  else if (k === 'd'){ e.preventDefault(); ann.on ? exitDraw(true) : enterDraw(); }
+  else if (ann.on && k === 'b'){ setTool('rect'); }
+  else if (ann.on && k === 'a'){ setTool('arrow'); }
+  else if (k === 'm'){ toggleMute(); }
+  else if (k === 'arrowup'){ e.preventDefault(); nudgeVol(0.1); }
+  else if (k === 'arrowdown'){ e.preventDefault(); nudgeVol(-0.1); }
+  else if (k === 'g'){ e.preventDefault(); wake(); goTc.focus(); goTc.select(); }
+  else if (k === 'n' && isFs()){ $('#notesBtn').click(); }
+  else if (k === ']') jumpNote(1);
+  else if (k === '[') jumpNote(-1);
+  else if (k === 'f') $('#fs').click();
+  else if (k === 's' && !e.metaKey && !e.ctrlKey){ e.preventDefault(); copyFrame(!e.shiftKey); }
+});
+
+
+// ---------- voice review ----------
+// Records the mic continuously (no silence timeout) as small Opus audio, streamed to disk in 5s chunks,
+// plus a timeline map of video time vs. recording time so each spoken note lands on the right frame.
+let rec = null, clipA = null, voiceSessions = [];
+const pickMime = () => ['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm']
+  .find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+const recT = r => (performance.now() - r.t0) / 1000;
+function sampleV(r, k){ if (!r) return; const s = {t:+recT(r).toFixed(3), v:+(v.currentTime||0).toFixed(3), p:v.paused?0:1, r:v.playbackRate}; if (k) s.k = k; r.samples.push(s); }
+function postMap(r, final){
+  const body = {mime:r.mime, ext:r.ext, started:r.started, ended: final ? new Date().toISOString() : null,
+    duration:+(r.dur ?? recT(r)).toFixed(2), fps:fpsVal(), samples:r.samples};
+  return fetch(`/api/voice/map?id=${encodeURIComponent(r.vidId)}&session=${r.session}`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)})
+    .then(res => { if (!res.ok) throw 0; }).catch(() => { r.failed = true; });
+}
+async function startVoice(){
+  if (!cur) return toast('Pick a video first');
+  const mime = pickMime(); if (!mime) return toast("This browser can't record audio");
+  try { const ok = (await fetch('/api/voice?id='+encodeURIComponent(cur.id))).ok; if (!ok) throw 0; }
+  catch(e){ return alertBox('Restart Video Review first', 'The server running right now is an older version that can\'t save audio. Close the small black window running VP Video Review, then open it again.'); }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}}); }
+  catch(e){ return toast('Microphone blocked. Allow mic access for localhost in your browser.'); }
+  const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
+  const d = new Date(), pad = n => String(n).padStart(2,'0');
+  const session = `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  const mr = new MediaRecorder(stream, {mimeType:mime, audioBitsPerSecond:24000});
+  const r = rec = {mr, stream, session, ext, mime, vidId:cur.id, started:d.toISOString(), t0:performance.now(), samples:[], seq:0, q:Promise.resolve(), failed:false, tick:0, chunks:[]};
+  mr.ondataavailable = e => {
+    if (!e.data || !e.data.size) return;
+    const blob = e.data, seq = r.seq++; r.chunks.push(blob);
+    r.q = r.q.then(() => fetch(`/api/voice/chunk?id=${encodeURIComponent(r.vidId)}&session=${r.session}&ext=${r.ext}&seq=${seq}`, {method:'POST', body:blob})
+      .then(res => { if (!res.ok) throw 0; }).catch(() => { r.failed = true; toast('Voice save error'); }));
+  };
+  mr.start(5000);
+  sampleV(r, 'start');
+  try { const ctx = new AudioContext(), an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(stream).connect(an); r.ctx = ctx; r.an = an; r.buf = new Uint8Array(an.fftSize); } catch(e){}
+  r.timer = setInterval(() => { sampleV(r); if (++r.tick % 20 === 0) r.q = r.q.then(() => postMap(r, false)); updRec(); }, 250);
+  updRec(); toast('Recording voice notes. Talk freely. R to stop.');
+}
+async function stopVoice(){
+  const r = rec; if (!r) return; rec = null;
+  clearInterval(r.timer); sampleV(r, 'stop'); r.dur = recT(r);
+  await new Promise(res => { r.mr.onstop = res; try { r.mr.stop(); } catch(e){ res(); } });
+  r.stream.getTracks().forEach(t => t.stop()); try { r.ctx && r.ctx.close(); } catch(e){}
+  r.q = r.q.then(() => postMap(r, true));
+  updRec();
+  await r.q;
+  if (r.failed){
+    const name = (cur ? cur.name.replace(/\.[^.]+$/, '') : 'voice') + '__' + r.session;
+    const dl = (blob, fn) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); };
+    dl(new Blob(r.chunks, {type: r.mime}), name + '.rec.' + r.ext);
+    dl(new Blob([JSON.stringify({session:r.session, video:cur&&cur.name, mime:r.mime, ext:r.ext, started:r.started, duration:+r.dur.toFixed(2), fps:fpsVal(), samples:r.samples})], {type:'application/json'}), name + '.map.json');
+    alertBox('Voice notes downloaded instead', 'Saving to the reviews folder failed, so your recording and its timeline were downloaded to your Downloads folder. Your recording is safe, but these notes won't be typed out for you.');
+  } else toast(`Voice notes saved (${fmtDur(r.dur)})`);
+  loadVoice();
+}
+const toggleVoice = () => rec ? stopVoice() : startVoice();
+const fmtDur = s => { s = Math.round(s||0); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; };
+function updRec(){
+  const on = !!rec;
+  $('#mic').classList.toggle('on', on); $('#mic').innerHTML = on ? '&#9632; Stop' : '&#9679; Voice';
+  $('#rec').style.display = on ? '' : 'none';
+  const was = fsEl.classList.contains('recording');
+  fsEl.classList.toggle('recording', on);
+  if (was !== on) wake();
+  if (!on) return;
+  $('#rect').textContent = fmtDur(recT(rec)); $('#recdott').textContent = 'REC ' + fmtDur(recT(rec));
+  if (rec.an){ rec.an.getByteTimeDomainData(rec.buf); let sum = 0; for (const x of rec.buf){ const d = (x-128)/128; sum += d*d; }
+    $('#lvl').style.width = Math.min(100, Math.sqrt(sum/rec.buf.length)*400) + '%'; }
+}
+setInterval(() => { if (rec) updRec(); }, 100);
+$('#mic').onclick = toggleVoice;
+window.addEventListener('beforeunload', e => { if (rec){ e.preventDefault(); e.returnValue = ''; } });
+['play','pause','seeked','ratechange'].forEach(ev => v.addEventListener(ev, () => { if (rec) sampleV(rec, ev); }));
+
+let transcriberReady = null, vtBusy = false;
+async function refreshReview(){
+  if (!cur || dirty) return;
+  try {
+    const r = await (await fetch('/api/review?id='+encodeURIComponent(cur.id))).json();
+    if (r && rv && !dirty){ rv = r; renderAll(); syncCounts(); }
+  } catch(e){}
+}
+async function loadVoice(){
+  if (!cur) return;
+  const vid = cur.id;
+  try { voiceSessions = await (await fetch('/api/voice?id='+encodeURIComponent(vid))).json(); } catch(e){ voiceSessions = []; }
+  if (!cur || cur.id !== vid) return;
+  const pend = voiceSessions.filter(s => !s.transcribed && s.ended);
+  if (pend.length && !transcriberReady){ try { transcriberReady = (await (await fetch('/api/transcriber')).json()).ready; } catch(e){} }
+  const busy = pend.filter(s => s.transcribing || s.queued);
+  const failed = pend.filter(s => s.transcribe_error && !s.transcribing && !s.queued);
+  if (vtBusy && !busy.length){ await refreshReview(); if (!pend.length) toast('Voice notes added'); }
+  vtBusy = busy.length > 0;
+  const b = $('#vpend');
+  if (!pend.length){ b.style.display = 'none'; return; }
+  const mins = fmtDur(pend.reduce((a, s) => a + (s.duration||0), 0)), n = pend.length, pl = n > 1 ? 's' : '';
+  b.style.display = '';
+  if (busy.length){
+    const tot = pend.reduce((a, s) => a + (s.duration||0), 0) || 1;
+    const act = busy.find(s => s.transcribing);
+    const prog = s => s.transcribing ? Math.min(1, s.progress || 0) : 0;
+    const done = pend.reduce((a, s) => a + (s.duration||0) * prog(s), 0);
+    const pct = Math.max(1, Math.min(99, Math.round(done / tot * 100)));
+    const STAGES = {loading:'Loading the speech model', preparing:'Listening through the recording', transcribing:'Transcribing', saving:'Adding the notes'};
+    const stage = !act ? 'Waiting to transcribe' : (STAGES[act.stage] || 'Transcribing');
+    let eta = '';
+    if (act && act.transcribe_started && act.progress > 0.15 && busy.length === 1){
+      const el = Date.now()/1000 - act.transcribe_started, left = el / act.progress * (1 - act.progress);
+      eta = left < 60 ? ` &middot; about ${Math.max(5, Math.round(left/5)*5)}s left` : ` &middot; about ${Math.round(left/60)} min left`;
+    }
+    const label = `${stage} ${n} voice session${pl} (${mins}) &middot; ${act ? pct : 0}%${eta}. Notes will appear here on their own.`;
+    const bar = b.querySelector('.vprog');
+    if (bar && !bar.classList.contains('wait')){ b.querySelector('.vlbl').innerHTML = label; bar.firstChild.style.width = (act ? pct : 0) + '%'; }
+    else b.innerHTML = `<span class="vlbl">${label}</span><div class="vprog"><i style="width:${act ? pct : 0}%"></i></div>`;
+    b.style.display = '';
+    return;
+  }
+  if (false){
+  }
+  else if (failed.length) b.innerHTML = `Transcription failed: ${esc(failed[0].transcribe_error)} <button id="vtGo">Retry</button>`;
+  else if (transcriberReady) b.innerHTML = `${n} voice session${pl} (${mins}) not transcribed yet. <button id="vtGo">Transcribe now</button>`;
+  else b.innerHTML = `Voice notes saved (${mins}). To transcribe them automatically, double-click <b>Set Up Voice Notes</b> in the VP Video Review folder once, then restart VP Video Review.`;
+  const go = $('#vtGo');
+  if (go) go.onclick = async () => { go.disabled = true; try { await fetch('/api/voice/transcribe?id='+encodeURIComponent(vid), {method:'POST'}); } catch(e){} loadVoice(); };
+}
+setInterval(() => { if (vtBusy && !document.hidden) loadVoice(); }, 1500);
+function playClip(c){
+  if (clipA){ clipA.pause(); }
+  const a = clipA = new Audio('/voicefile?name=' + encodeURIComponent(c.audio.file));
+  v.pause();
+  a.addEventListener('loadedmetadata', () => { a.currentTime = c.audio.start; a.play(); }, {once:true});
+  a.addEventListener('timeupdate', () => { if (a.currentTime >= c.audio.end + 0.3) a.pause(); });
+}
+
+// live refresh: pick up notes that are added or resolved on disk while the page is open
+setInterval(async () => {
+  if (!cur || dirty || document.hidden) return;
+  try {
+    const r = await (await fetch('/api/review?id='+encodeURIComponent(cur.id))).json();
+    if (r && r.updated && rv && r.updated !== rv.updated && !dirty){
+      rv = r; renderAll(); syncCounts();
+    }
+  } catch(e){}
+  loadVoice();
+}, 4000);
+
+loadVids().then(() => {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h && vids.find(x=>x.id===h)) openVid(h);
+  else if (vids.length) openVid(vids[0].id);
+});
+</script>
+</body>
+</html>
