@@ -8,7 +8,7 @@ By [Viral Profits](https://viralprofits.co).
 
 | | Online version | Offline version (this one) |
 |---|---|---|
-| Get it | [Open it in your browser](https://vp-video-review.jake-e74.workers.dev) | [Download the zip](https://github.com/jaketran33/vp-video-review/releases/latest/download/VP-Video-Review.zip) |
+| Get it | [Open it in your browser](https://review.viralprofits.co) | [Download the zip](https://github.com/jaketran33/vp-video-review/releases/latest/download/VP-Video-Review.zip) |
 | Install | Nothing | Python 3 |
 | YouTube, Vimeo and Loom links | Yes | No |
 | Share your notes with a link | Yes | No |
